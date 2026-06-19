@@ -33,7 +33,10 @@ namespace Player.Currency.Structs
                 Debug.LogError("Cannot add a negative amount of currency.");
                 return;
             }
-            currencyAmount += amount;
+
+            int totalBuffs = Mathf.RoundToInt(currencyMultiplier.TotalBuffs());
+            int finalAmount = amount * totalBuffs;
+            currencyAmount += finalAmount;
         }
 
         public void SubtractCurrency(int amount)
