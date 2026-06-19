@@ -69,8 +69,8 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities.Jump
         void HandleWallJump()
         {
             playerRb.linearVelocity = Vector2.zero;
-            wallState.UpdateWallState(WallStateComponent.WallStateType.Jump);
-            Vector2 playerFacingDirection = base.moveAction.ReadValue<Vector2>();
+            wallState.AddWallState(WallStateComponent.WallStateType.Jump);
+            Vector2 playerFacingDirection = base.abilityAction.ReadValue<Vector2>();
             Vector2 faceDirection;
             bool pressingAwayFromWall = Vector2.Dot(playerFacingDirection, wallNormal) > 0;
 
@@ -87,7 +87,7 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities.Jump
 
         void ResetWallState()
         {
-            wallState.UpdateWallState(WallStateComponent.WallStateType.None);
+            wallState.ResetWallState(WallStateComponent.WallStateType.None);
         }
     }
 }

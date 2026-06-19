@@ -1,6 +1,7 @@
 using UnityEngine;
 using Player.Movement.AdditionalAbilities.WallAbilities.Hold;
 using Player.Movement.AdditionalAbilities.WallAbilities.Jump;
+using Player.Movement.AdditionalAbilities.WallAbilities.Climb;
 namespace Player.Movement.AdditionalAbilities.WallAbilities
 {
     [RequireComponent(typeof(WallClimb))]

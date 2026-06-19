@@ -6,10 +6,11 @@ using UnityEngine.InputSystem;
 using Player.Data;
 using Player.InputManagerN;
 using Player.Movement.Core;
+using Systems.Gravity;
 
 namespace Player.Movement.DashN
 {
-    public class Dash : AbstractPlayerAbilities
+    public class Dash : AbstractPlayerAbilities, IGravityDisabler
     {
         InputAction dashAction;
         InputAction moveAction;
@@ -88,7 +89,7 @@ namespace Player.Movement.DashN
 
         public IEnumerator DashCoroutine(float dashSpeed, float dashDuration)
         {
-            gravity.SetDoGravity(false);
+            gravity.AddGravityDisabler(this);
             Vector2 dashDirection = moveAction.ReadValue<Vector2>();
             if (dashDirection == Vector2.zero) dashDirection = Vector2.right;
             dashDirection = dashDirection.normalized;
@@ -99,7 +100,7 @@ namespace Player.Movement.DashN
                 if ((cancelMovementEnums.cancelMovementType & CancelMovementEnums.CancelMovementType.Dash) == 0)
                 {
                     Debug.Log("Dash cancelled");
-                    gravity.SetDoGravity(true);
+                    gravity.RemoveGravityDisabler(this);
                     yield break;
                 }
                 playerRb.linearVelocity = dashDirection * dashSpeed;
@@ -112,7 +113,7 @@ namespace Player.Movement.DashN
                 playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, 0);
 
             cancelMovementEnums.RemoveCancelMovementType(CancelMovementEnums.CancelMovementType.Dash);
-            gravity.SetDoGravity(true);
+            gravity.RemoveGravityDisabler(this);
         }
 
         public void IncreaseDashCharge(int amount = 1) => playerData.dashData.dashStruct.IncreaseCharge(amount);
