@@ -3,7 +3,7 @@ If you want to help, my discord is ars_astralis.
 Unfortunately, this is a passion project, as I have no money.
 
 The core mechanic is a 2D platformer, similar to Celeste, but introducing roguelike mechanics, with power-ups
-you can buy with in game currency (earned via in game events/levels/etc) at a shop for powerups, upgrade
+you can buy with in game currency (earned via in game events/levels (as in, Level 1, Level 2, etc,), among other ways) at a shop for powerups, upgrade
 powerups, speed, and more, in order to find secret/hidden/hard to reach areas that you wouldn't be able to get
 on your first playthrough.
 There will be an "endless mode" you can play, where the higher you score, the more currency you get. This
