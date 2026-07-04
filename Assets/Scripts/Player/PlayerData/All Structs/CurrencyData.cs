@@ -34,7 +34,7 @@ namespace Player.Currency.Structs
                 return;
             }
 
-            int totalBuffs = Mathf.RoundToInt(currencyMultiplier.TotalBuffs());
+            int totalBuffs = Mathf.Max(1, Mathf.RoundToInt(currencyMultiplier.TotalBuffs()));
             int finalAmount = amount * totalBuffs;
             currencyAmount += finalAmount;
         }

@@ -9,6 +9,7 @@ namespace Player.InputManagerN
         public PlayerMovement PlayerInput => playerInput;
         protected override void Awake()
         {
+            base.Awake();
             playerInput = new PlayerMovement();
         }
 

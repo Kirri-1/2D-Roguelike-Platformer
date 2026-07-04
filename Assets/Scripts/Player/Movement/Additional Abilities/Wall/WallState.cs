@@ -21,6 +21,6 @@ namespace Player.Movement.AdditionalAbilities
         public void AddWallState(WallStateType wallStateType) => wallState |= wallStateType;
         public void RemoveWallState(WallStateType wallStateType) => wallState &= ~wallStateType;
 
-        public void ResetWallState(WallStateType wallStateType) => wallState = WallStateType.None;
+        public void ResetWallState() => wallState = WallStateType.None;
     }
 }

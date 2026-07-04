@@ -58,7 +58,8 @@ namespace Player.Movement.Structs
         {
             if (!isUnlocked) return false;
             int maxAllowed = Mathf.Min(levelMaxCharges, maxCharges);
-            if (!HasCharges) return false;
+            if (currentCharge >= maxAllowed) return false;
+            Debug.Log($"Allowed charges: {maxAllowed}. Current: {currentCharge}");
             return true;
         }
     }

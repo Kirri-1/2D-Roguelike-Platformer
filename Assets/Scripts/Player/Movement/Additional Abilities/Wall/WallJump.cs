@@ -87,7 +87,7 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities.Jump
 
         void ResetWallState()
         {
-            wallState.ResetWallState(WallStateComponent.WallStateType.None);
+            wallState.ResetWallState();
         }
     }
 }

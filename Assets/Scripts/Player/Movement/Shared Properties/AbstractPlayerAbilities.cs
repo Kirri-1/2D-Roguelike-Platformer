@@ -9,10 +9,9 @@ namespace Player.Movement.Core
 {
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(PlayerData))]
-    [RequireComponent(typeof(InputManager))]
     [RequireComponent(typeof(CancelMovementEnums))]
     [RequireComponent(typeof(GroundCheck))]
-    [RequireComponent(typeof(Gravity))]
+    [RequireComponent(typeof(GravityComponent))]
     public abstract class AbstractPlayerAbilities : MonoBehaviour
     {
         protected PlayerData playerData;
@@ -20,7 +19,7 @@ namespace Player.Movement.Core
         protected InputManager inputManager;
         protected CancelMovementEnums cancelMovementEnums;
         protected GroundCheck groundCheck;
-        protected Gravity gravity;
+        protected GravityComponent gravity;
 
         protected virtual void Awake()
         {
@@ -29,7 +28,7 @@ namespace Player.Movement.Core
             inputManager = InputManager.Instance;
             cancelMovementEnums = GetComponent<CancelMovementEnums>();
             groundCheck = GetComponent<GroundCheck>();
-            gravity = GetComponent<Gravity>();
+            gravity = GetComponent<GravityComponent>();
         }
     }
 }

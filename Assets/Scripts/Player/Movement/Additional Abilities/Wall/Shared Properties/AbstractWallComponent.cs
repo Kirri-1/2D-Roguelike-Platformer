@@ -11,9 +11,7 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
     [RequireComponent(typeof(PlayerData))]
     [RequireComponent(typeof(WallStateComponent))]
     [RequireComponent(typeof(Rigidbody2D))]
-    [RequireComponent(typeof(InputManager))]
-    [RequireComponent(typeof(Gravity))]
-    [RequireComponent(typeof(InputAction))]
+    [RequireComponent(typeof(GravityComponent))]
     public abstract class AbstractWallComponent : MonoBehaviour
     {
         protected PlayerData playerData;
@@ -22,7 +20,7 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
         protected Rigidbody2D playerRb;
         protected InputAction abilityAction;
         protected InputManager inputManager;
-        protected Gravity gravity;
+        protected GravityComponent gravity;
         ContactFilter2D wallFilter = ContactFilter2D.noFilter;
         List<Collider2D> nearbyWalls = new List<Collider2D>();
         protected virtual void Awake()
@@ -31,7 +29,7 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
             playerData = GetComponent<PlayerData>();
             wallState = GetComponent<WallStateComponent>();
             playerRb = GetComponent<Rigidbody2D>();
-            gravity = GetComponent<Gravity>();
+            gravity = GetComponent<GravityComponent>();
             inputManager = InputManager.Instance;
         }
 
@@ -74,7 +72,7 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
             if (!collision.gameObject.TryGetComponent<Wall>(out Wall thisWall))
                 return;
             currentWall = null;
-            wallState.ResetWallState(WallStateComponent.WallStateType.None);
+            wallState.ResetWallState();
         }
 
         protected bool IsCorrectWallState(params WallStateComponent.WallStateType[] wallStateTypes)

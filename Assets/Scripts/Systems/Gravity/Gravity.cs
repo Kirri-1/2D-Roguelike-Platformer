@@ -5,10 +5,9 @@ namespace Systems.Gravity
 {
 
     //TO DO: Think about if i want to use Orbit or not. If not, delete orbit code
-    public interface IGravityDisabler { }
 
     [RequireComponent(typeof(Rigidbody2D))]
-    public class Gravity : MonoBehaviour
+    public class GravityComponent : MonoBehaviour
     {
         #region Inspector Settings
         [Header("Jump Math Settings")]
@@ -380,4 +379,5 @@ namespace Systems.Gravity
 #endif
         #endregion
     }
+    public interface IGravityDisabler { }
 }

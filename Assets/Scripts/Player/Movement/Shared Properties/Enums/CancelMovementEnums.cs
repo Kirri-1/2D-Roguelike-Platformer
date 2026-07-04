@@ -43,5 +43,10 @@ namespace Player.Movement.SharedProperties
             }
             return false;
         }
+
+        public bool HasSpecificFlag(CancelMovementType flag)
+        {
+            return (cancelMovementType & flag) != 0;
+        }
     }
 }

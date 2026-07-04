@@ -1,5 +1,6 @@
 using UnityEngine;
 using Player.Data;
+using DebugN;
 
 namespace Environment.Collectibles.CurrencyCollectible
 {
@@ -17,7 +18,7 @@ namespace Environment.Collectibles.CurrencyCollectible
         {
             col = GetComponent<Collider2D>();
             if(isTrigger)
-            col.isTrigger = true;
+                col.isTrigger = true;
         }
 
         private void OnTriggerEnter2D(Collider2D collider)
@@ -42,7 +43,8 @@ namespace Environment.Collectibles.CurrencyCollectible
         void AddCurrency(PlayerData playerData)
         {
             playerData.currencyData.AddCurrency(currencyValue);
-            Debug.Log($"Player earned {currencyValue} currency");
+            if(DebugMode.DebugModeActive)
+                Debug.Log($"Player earned {currencyValue} currency");
             gameObject.SetActive(false);
         }
     }

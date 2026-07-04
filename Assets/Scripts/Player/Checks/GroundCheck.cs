@@ -17,6 +17,9 @@ namespace Player.Checks
         public bool isDrainingCharge => CheckOverlap(drainChargeMask);
         List<(LayerMask mask, Color color, int priority)> maskColors = new();
 
+        [SerializeField]
+        float checkRadius = 0.3f;
+
         private void Awake()
         {
             maskColors.Add((groundMask, Color.green, 0));
@@ -30,20 +33,20 @@ namespace Player.Checks
                 return;
             foreach (var kvp in maskColors)
             {
-                if (Physics2D.OverlapCircle(groundCheck.position, 0.3f, kvp.mask))
+                if (Physics2D.OverlapCircle(groundCheck.position, checkRadius, kvp.mask))
                 {
                     Gizmos.color = kvp.color;
-                    Gizmos.DrawWireSphere(groundCheck.position, 0.3f);
+                    Gizmos.DrawWireSphere(groundCheck.position, checkRadius);
                     return;
                 }
             }
             Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(groundCheck.position, 0.3f);
+            Gizmos.DrawWireSphere(groundCheck.position, checkRadius);
         }
 
         bool CheckOverlap(LayerMask mask)
         {
-            return Physics2D.OverlapCircle(groundCheck.position, 0.3f, mask);
+            return Physics2D.OverlapCircle(groundCheck.position, checkRadius, mask);
         }
     }
 }

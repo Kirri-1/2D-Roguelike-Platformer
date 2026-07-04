@@ -17,16 +17,6 @@ namespace Player.Movement.DashN
 
         bool dashRequested = false;
 
-        [Header("Dash Settings")]
-        [SerializeField]
-        [Tooltip("The speed at which the player will dash.")]
-        float dashSpeed = 20f;
-        public float DashSpeed => dashSpeed;
-        [SerializeField]
-        [Tooltip("The duration of the dash action.")]
-        float dashDuration = 0.15f;
-        public float DashDuration => dashDuration;
-
         Coroutine dashCoroutine;
 
         protected override void Awake()
@@ -43,28 +33,17 @@ namespace Player.Movement.DashN
                 dashRequested = true;
                 return;
             }
-            ResetDash();
+            if(groundCheck.isGrounded && playerData.dashData.dashStruct.CurrentCharge != 0)
+                ResetDash();
         }
         private void FixedUpdate()
         {
-            if (!dashRequested)
+            if (!CanDash())
                 return;
-
-            if (!playerData.dashData.dashStruct.CanUseAbility(LevelRulesScript.Instance.MovementStruct().dashData.MaxCharges()))
-            {
-                dashRequested = false;
-                return;
-            }
-
-            if (cancelMovementEnums.cancelMovementType != CancelMovementEnums.CancelMovementType.None)
-            {
-                dashRequested = false;
-                return;
-            }
             DashVoid();
             dashRequested = false;
         }
-
+       
         void DashVoid()
         {
             cancelMovementEnums.AddCancelMovementType(CancelMovementEnums.CancelMovementType.Dash);
@@ -87,6 +66,24 @@ namespace Player.Movement.DashN
             }
         }
 
+        bool CanDash()
+        {
+            if (!dashRequested)
+                return false;
+
+            if (!playerData.dashData.dashStruct.CanUseAbility(LevelRulesScript.Instance.MovementStruct().dashData.MaxCharges()))
+            {
+                dashRequested = false;
+                return false;
+            }
+
+            if (cancelMovementEnums.cancelMovementType != CancelMovementEnums.CancelMovementType.None)
+            {
+                dashRequested = false;
+                return false;
+            }
+            return true;
+        }
         public IEnumerator DashCoroutine(float dashSpeed, float dashDuration)
         {
             gravity.AddGravityDisabler(this);
@@ -108,7 +105,7 @@ namespace Player.Movement.DashN
                 yield return new WaitForFixedUpdate();
             }
 
-            float gravityDir = playerRb.gravityScale >= 0 ? playerRb.gravityScale : 1f;
+            float gravityDir = playerRb.gravityScale >= 0 ? playerRb.gravityScale : 1f; //TO DO: Fix this to use Gravity Component
             if (dashDirection.y * gravityDir > 0)
                 playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, 0);
 

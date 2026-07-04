@@ -15,7 +15,6 @@ namespace RoomN.RoomBoundary
 
         private void Awake()
         {
-            // Ensure the collider is a trigger
             Collider2D col = GetComponent<Collider2D>();
             col.isTrigger = true;
         }

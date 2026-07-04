@@ -31,6 +31,14 @@ namespace Player.Movement.Standard
             Vector2 moveInput = moveAction.ReadValue<Vector2>();
             float targetX = moveInput.x * playerSpeed;
 
+            if (moveInput.magnitude == 0)
+            {
+                playerRb.linearVelocity = new Vector2(
+                Mathf.MoveTowards(playerRb.linearVelocity.x, 0, deceleration * Time.fixedDeltaTime),
+                    playerRb.linearVelocity.y);
+                return;
+            }
+
             if (Mathf.Abs(playerRb.linearVelocity.x) > playerSpeed)
             {
                 playerRb.linearVelocity = new Vector2(

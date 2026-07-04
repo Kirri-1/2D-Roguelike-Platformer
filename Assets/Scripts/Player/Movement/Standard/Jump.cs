@@ -68,14 +68,16 @@ namespace Player.Movement.Standard
 
         void JumpVoid(float jumpForce)
         {
+            // Removes Dash cancel flag to allow wave dashing. Jump intentionally interrupts dash
             cancelMovementEnums.RemoveCancelMovementType(CancelMovementEnums.CancelMovementType.Dash);
-            Debug.Log("Removed Dash");
-            playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, 0f);
-            playerRb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+
+            float jumpVelocity = gravity.GravityStrength * gravity.TimeToJumpApex;
+            jumpVelocity = Mathf.Min(jumpVelocity, jumpForce);
+
+            playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, jumpVelocity);
+
             jumpRequested = false;
             playerData.jumpData.jumpStruct.ConsumeCharge();
-            //if (DebugMode.DebugModeActive)
-            //    Debug.Log("Player Jumped");
         }
 
         void ResetJump()

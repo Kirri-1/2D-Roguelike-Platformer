@@ -19,9 +19,9 @@ MonoBehaviour:
           maxCharges: 0
           currentCharge: 0
           isUnlocked: 0
-        blinkDistance: 0
-        blinkDuration: 0
-        blinkDistanceCheck: 0
+        blinkDistance: 10
+        blinkDuration: 1
+        blinkDistanceCheck: 10
         blinkDistanceBuff:
           tempBuffs: 0
           permBuffs: 0
@@ -40,20 +40,20 @@ MonoBehaviour:
           permBuffs: 0
       jumpData:
         jumpStruct:
-          maxCharges: 0
+          maxCharges: 5
           currentCharge: 0
           isUnlocked: 0
-        jumpForce: 0
+        jumpForce: 15
         jumpForceBuff:
           tempBuffs: 0
           permBuffs: 0
       movementData:
-        movementSpeed: 0
+        movementSpeed: 3
         isUnlocked: 0
         movementSpeedBuff:
           tempBuffs: 0
           permBuffs: 0
-    levelMode: 0
-    allowedFeatures: 0
-    checkPointCurrencyAmount: 0
+    levelMode: 1
+    allowedFeatures: -1
+    checkPointCurrencyAmount: 5
     completionCurrencyAmount: 0

@@ -31,7 +31,11 @@ namespace Level.Checkpoints
             wasTriggered = true;
             gameObject.SetActive(false);
         }
-        public void ResetCheckpointTriggered() => wasTriggered = false;
+
+        private void OnEnable()
+        {
+            wasTriggered = false;
+        }
 
         public void SetCheckpointCurrency(int newCurrencyValue) => checkpointCurrency = newCurrencyValue;
     }

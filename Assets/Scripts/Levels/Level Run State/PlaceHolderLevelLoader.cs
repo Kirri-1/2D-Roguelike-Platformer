@@ -11,10 +11,12 @@ namespace Level.Placeholder
     {
         [SerializeField]
         LevelRegistry LevelRegistry;
+        [SerializeField]
+        LevelRulesData.LevelModeType LevelMode;
         void Start()
         {
             LevelRunState.Instance.currentLevelId = "Level 1";
-            LevelRunState.Instance.currentMode = Level.Rules.LevelRulesData.LevelModeType.Vanilla;
+            LevelRunState.Instance.currentMode = LevelMode;
 
             var rulesRef = LevelRegistry.GetRulesReference(LevelRunState.Instance.currentLevelId, LevelRunState.Instance.currentMode);
             Addressables.LoadAssetAsync<LevelRules>(rulesRef).Completed += OnRulesLoaded;
