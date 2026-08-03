@@ -3,9 +3,6 @@ using UnityEngine;
 
 namespace Systems.Gravity
 {
-
-    //TO DO: Think about if i want to use Orbit or not. If not, delete orbit code
-
     [RequireComponent(typeof(Rigidbody2D))]
     public class GravityComponent : MonoBehaviour
     {
@@ -36,7 +33,7 @@ namespace Systems.Gravity
         private float fallMultiplier = 3.5f;
 
         [SerializeField]
-        [Tooltip("The maximum downward terminal velocity magnitude the object can reach.")]
+        [Tooltip("The maximum downward (gravity-axis) terminal speed the object can reach. Only clamps the gravity-axis component of velocity, not the whole vector.")]
         private float terminalVelocity = 20f;
 
         [SerializeField]
@@ -64,67 +61,22 @@ namespace Systems.Gravity
 
         [Header("Directional Settings")]
         [SerializeField]
-        [Tooltip("The normalized direction vector pointing towards the source of gravity.")]
-        private Vector2 sourceOfGravity = Vector2.down;
-        public Vector2 SourceOfGravity => sourceOfGravity;
+        [Tooltip("The normalized direction \"down\" currently points. Redirect this to make gravity pull toward a wall or ceiling.")]
+        private Vector2 gravityDirection = Vector2.down;
+        public Vector2 GravityDirection => gravityDirection;
 
         [SerializeField]
-        [Tooltip("The transform representing the point source of gravity.")]
-        private Transform gravitySourceTransform;
-        public Transform GravitySourceTransform => gravitySourceTransform;
+        [Tooltip("How fast gravityDirection rotates toward a newly-set target direction, in degrees/sec. 0 = snap instantly.")]
+        private float redirectTurnSpeed = 0f;
+
+        private Vector2 targetGravityDirection = Vector2.down;
 
         private Rigidbody2D objectRb;
         private readonly HashSet<IGravityDisabler> gravityDisablers = new HashSet<IGravityDisabler>();
+        public bool IsGravityDisabled => gravityDisablers.Count > 0;
 
         [SerializeField]
         private bool hasCheckedInvalidSettings = false;
-
-        public enum GravityType
-        {
-            Directional,
-            PointSource
-        }
-        [Header("Gravity Type Settings")]
-        [SerializeField]
-        [Tooltip("The type of gravity to apply. Directional gravity uses a constant direction vector, while point source gravity is directed towards a specific point in space.")]
-        private GravityType gravityType = GravityType.Directional;
-        public GravityType CurrentGravityType => gravityType;
-
-        public enum PointGravityBehavior
-        {
-            SnapToCenter,
-            OrbitDamped
-        }
-        public PointGravityBehavior CurrentPointBehavior => pointBehavior;
-
-        [Header("Point Source Modifiers")]
-
-        [SerializeField]
-        [Tooltip("Controls how the object behaves when pulled toward a point source.")]
-        private PointGravityBehavior pointBehavior = PointGravityBehavior.SnapToCenter;
-
-        [SerializeField]
-        [Tooltip("The distance threshold at which the object snaps to the point source and stops pulling. Used in SnapToCenter mode.")]
-        private float captureRadius = 0.2f;
-
-        [SerializeField]
-        [Range(0f, 1f)]
-        [Tooltip("How much velocity is retained per frame when orbiting a point source. Used in OrbitDamped mode.")]
-        private float pointOrbitDamping = 0.98f;
-
-        [SerializeField]
-        [Tooltip("The flat velocity speed used to pull the object in SnapToCenter mode.")]
-        private float snapTractorSpeed = 2.0f;
-
-        [SerializeField]
-        [Tooltip("An extra force multiplier applied to the gravity strength when pulling objects in OrbitDamped mode.")]
-        private float orbitPullMultiplier = 2.5f;
-        [SerializeField]
-        [Tooltip("The tangential velocity added to force the object to rotate around the point source instead of just dropping straight into it.")]
-        private float orbitEquatorialVelocity = 5.0f;
-        [SerializeField]
-        [Tooltip("The constant movement speed used for point source behaviors.")]
-        private float pointSourceSpeed = 5.0f;
         #endregion
 
         private void Awake()
@@ -132,15 +84,13 @@ namespace Systems.Gravity
             objectRb = GetComponent<Rigidbody2D>();
             objectRb.gravityScale = 0f;
             hasCheckedInvalidSettings = false;
+            targetGravityDirection = gravityDirection;
             CalculateKinematics();
-            if (gravityType == GravityType.PointSource && pointBehavior == PointGravityBehavior.OrbitDamped)
-            {
-                SeedOrbitVelocity();
-            }
         }
 
         private void FixedUpdate()
         {
+            TickRedirect();
             HandleGravity();
         }
 
@@ -164,109 +114,52 @@ namespace Systems.Gravity
 
         #region Gravity Disabler API
         public void AddGravityDisabler(IGravityDisabler disabler) => gravityDisablers.Add(disabler);
-
-        public void RemoveGravityDisabler(IGravityDisabler disabler)
-        {
-            if (gravityDisablers.Contains(disabler))
-                gravityDisablers.Remove(disabler);
-        }
+        public void RemoveGravityDisabler(IGravityDisabler disabler) => gravityDisablers.Remove(disabler);
         #endregion
 
-        private Vector2 CalculateGravityDirection()
+        private void TickRedirect()
         {
-            switch (gravityType)
+            if (gravityDirection == targetGravityDirection) return;
+
+            if (redirectTurnSpeed <= 0f)
             {
-                case GravityType.PointSource:
-                    if (gravitySourceTransform == null) return Vector2.down;
-
-                    Vector2 directionToSource = (Vector2)gravitySourceTransform.position - (Vector2)transform.position;
-                    float distance = directionToSource.magnitude;
-
-                    if (distance < 0.001f)
-                        return Vector2.zero;
-
-                    return directionToSource / distance;
-
-                case GravityType.Directional:
-                default:
-                    return sourceOfGravity.normalized;
+                gravityDirection = targetGravityDirection;
+                return;
             }
+
+            gravityDirection = Vector3.RotateTowards(
+                gravityDirection,
+                targetGravityDirection,
+                redirectTurnSpeed * Mathf.Deg2Rad * Time.fixedDeltaTime,
+                0f
+            ).normalized;
         }
+
         private void HandleGravity()
         {
-            if (!doGravity || gravityDisablers.Count > 0)
+            if (!doGravity || IsGravityDisabled)
                 return;
 
-            Vector2 finalVelocity = objectRb.linearVelocity;
-            Vector2 gravityDirection = CalculateGravityDirection();
+            Vector2 velocity = objectRb.linearVelocity;
+            Vector2 down = gravityDirection;
+            Vector2 lateral = new Vector2(-down.y, down.x);
 
-            if (gravityDirection == Vector2.zero)
-            {
-                objectRb.linearVelocity = Vector2.zero;
-                return;
-            }
+            float gravityAxisSpeed = Vector2.Dot(velocity, down);
+            float lateralSpeed = Vector2.Dot(velocity, lateral);
 
-            if (gravityType == GravityType.PointSource && gravitySourceTransform != null)
-            {
-                float distToCenter = Vector2.Distance(transform.position, gravitySourceTransform.position);
+            float multiplier = (jumpCut && gravityAxisSpeed < 0)
+                ? jumpCutMultiplier
+                : (gravityAxisSpeed > 0 ? fallMultiplier : riseMultiplier);
 
-                if (pointBehavior == PointGravityBehavior.SnapToCenter)
-                {
-                    if (distToCenter <= captureRadius)
-                    {
-                        transform.position = gravitySourceTransform.position;
-                        objectRb.linearVelocity = Vector2.zero;
-                        return;
-                    }
-                    finalVelocity = (gravitySourceTransform.position - transform.position).normalized * pointSourceSpeed;
-                }
-                else
-                {
-                    Vector2 dir = ((Vector2)gravitySourceTransform.position - (Vector2)transform.position).normalized;
-                    Vector2 tangent = new Vector2(-dir.y, dir.x);
+            if (Mathf.Abs(gravityAxisSpeed) < apexThreshold)
+                multiplier *= apexHangMultiplier;
 
-                    float radialSpeed = Vector2.Dot(finalVelocity, dir);
-                    float tangentialSpeed = Vector2.Dot(finalVelocity, tangent);
+            gravityAxisSpeed += gravityStrength * multiplier * Time.fixedDeltaTime;
+            gravityAxisSpeed = Mathf.Clamp(gravityAxisSpeed, -terminalVelocity, terminalVelocity);
 
-                    float pullStrength = Mathf.Clamp(1.0f / Mathf.Max(distToCenter, 0.1f), 0.1f, 1.0f);
-                    radialSpeed += gravityStrength * orbitPullMultiplier * pullStrength * Time.fixedDeltaTime;
-
-                    finalVelocity = (dir * radialSpeed) + (tangent * tangentialSpeed);
-                    finalVelocity *= pointOrbitDamping;
-                }
-            }
-            else
-            {
-                Vector2 lateralDirection = new Vector2(-gravityDirection.y, gravityDirection.x);
-                float currentGravityVelocity = Vector2.Dot(finalVelocity, gravityDirection);
-                float currentLateralVelocity = Vector2.Dot(finalVelocity, lateralDirection);
-
-                float multiplier = (jumpCut && currentGravityVelocity < 0) ? jumpCutMultiplier : (currentGravityVelocity > 0 ? fallMultiplier : riseMultiplier);
-
-                if (Mathf.Abs(currentGravityVelocity) < apexThreshold)
-                    multiplier *= apexHangMultiplier;
-
-                currentGravityVelocity += (gravityStrength * multiplier * Time.fixedDeltaTime);
-                finalVelocity = (gravityDirection * currentGravityVelocity) + (lateralDirection * currentLateralVelocity);
-            }
-
-            finalVelocity = Vector2.ClampMagnitude(finalVelocity, terminalVelocity);
-            objectRb.linearVelocity = finalVelocity;
+            objectRb.linearVelocity = (down * gravityAxisSpeed) + (lateral * lateralSpeed);
         }
-        public void SeedOrbitVelocity()
-        {
-            if (gravitySourceTransform == null) return;
 
-            Vector2 dirToSource = ((Vector2)gravitySourceTransform.position - (Vector2)transform.position).normalized;
-            Vector2 tangent = new Vector2(-dirToSource.y, dirToSource.x);
-
-            float distToCenter = Vector2.Distance(transform.position, gravitySourceTransform.position);
-            float pullStrength = Mathf.Clamp(1.0f / Mathf.Max(distToCenter, 0.1f), 0.1f, 1.0f);
-            float acceleration = gravityStrength * orbitPullMultiplier * pullStrength;
-            float stableOrbitSpeed = Mathf.Sqrt(distToCenter * acceleration);
-
-            objectRb.linearVelocity += tangent * (stableOrbitSpeed * orbitEquatorialVelocity);
-        }
         #region Public Modification API
         public void SetJumpCut(bool value) => jumpCut = value;
         public void SetDoGravity(bool value) => doGravity = value;
@@ -313,27 +206,14 @@ namespace Systems.Gravity
             jumpCutMultiplier = value;
         }
 
-        public void SetSourceOfGravity(Vector2 newSource) => sourceOfGravity = newSource.normalized;
-        public void ResetSourceOfGravity() => sourceOfGravity = Vector2.down;
-
-        public void SetGravityType(GravityType newType) => gravityType = newType;
-        public void ResetGravityType() => gravityType = GravityType.Directional;
-
-        public void SetPointOfGravity(Transform newPoint, bool doSeed = false)
+        public void SetGravityDirection(Vector2 newDown, bool instant = true)
         {
-            gravitySourceTransform = newPoint;
-            if (!doSeed)
-                return;
-            if (gravitySourceTransform != null && pointBehavior == PointGravityBehavior.OrbitDamped)
-            {
-                SeedOrbitVelocity();
-            }
+            targetGravityDirection = newDown.normalized;
+            if (instant || redirectTurnSpeed <= 0f)
+                gravityDirection = targetGravityDirection;
         }
-        public void ResetPointOfGravity() => gravitySourceTransform = null;
 
-        public void SetPointGravityBehavior(PointGravityBehavior behavior) => pointBehavior = behavior;
-        public void SetCaptureRadius(float value) => captureRadius = Mathf.Max(0f, value);
-        public void SetPointOrbitDamping(float value) => pointOrbitDamping = Mathf.Clamp01(value);
+        public void ResetGravityDirection(bool instant = true) => SetGravityDirection(Vector2.down, instant);
         #endregion
 
         #region Editor Only Validation
@@ -355,25 +235,14 @@ namespace Systems.Gravity
             if (jumpCutMultiplier < 0) { ErrorMessage("Jump cut multiplier"); hasInvalidSettings = true; }
             if (apexHangMultiplier < 0) { ErrorMessage("Apex hang multiplier"); hasInvalidSettings = true; }
             if (apexThreshold < 0) { ErrorMessage("Apex threshold"); hasInvalidSettings = true; }
-            if (captureRadius < 0) { ErrorMessage("Capture radius"); hasInvalidSettings = true; }
+            if (redirectTurnSpeed < 0) { ErrorMessage("Redirect turn speed"); hasInvalidSettings = true; }
 
-            if (pointOrbitDamping < 0 || pointOrbitDamping > 1)
+            if (gravityDirection == Vector2.zero)
             {
-                Debug.LogError("<color=purple>pointOrbitDamping</color> <color=red>must be between 0 and 1</color>");
+                Debug.LogError("<color=purple>Gravity direction</color> <color=red>must not be Vector2.zero.</color>");
                 hasInvalidSettings = true;
             }
 
-            if (sourceOfGravity == Vector2.zero && gravityType == GravityType.Directional)
-            {
-                Debug.LogError("A <color=purple>source of gravity</color> <color=red>must be assigned for directional gravity. Vector2.zero is not allowed.</color>");
-                hasInvalidSettings = true;
-            }
-
-            if (gravitySourceTransform == null && gravityType == GravityType.PointSource)
-            {
-                Debug.LogError("A <color=purple>gravity source transform</color> <color=red>must be assigned for point source gravity.</color>");
-                hasInvalidSettings = true;
-            }
             return hasInvalidSettings;
         }
 #endif

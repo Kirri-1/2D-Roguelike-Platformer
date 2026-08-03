@@ -3,71 +3,134 @@ using System.Collections.Generic;
 
 namespace Systems.Interactors.Platform
 {
-    [RequireComponent(typeof(Rigidbody2D))]
     public class Platforms : MonoBehaviour
     {
-
-        //TODO: fix MovePlatform so it goes at a decent speed based off of platformSpeed
-        //TODO: change movement so it uses Transform and not Rigidbody2D
-        [SerializeField]
-        private List<Transform> platformPoints = new();
+        [SerializeField] private List<Transform> platformPoints = new();
         public List<Transform> PlatformPoints => platformPoints;
-        [SerializeField]
-        private float platformSpeed = 4f;
+
+        [SerializeField] private float platformSpeed = 4f;
         public float PlatformSpeed => platformSpeed;
 
-        [SerializeField]
-        private float baseSpeed = 4f;
+        [SerializeField] private float baseSpeed = 4f;
+
+        [SerializeField] private float rideDetectionDistance = 0.1f;
 
         private int currentPoint = 0;
-
-        private Rigidbody2D platformRb;
-
         public bool oneWayTrip = false;
+        public bool moveObjects = true;
 
-        private bool skipAllChecks = false;
+        private BoxCollider2D platformCollider;
+        private Vector2 currentVelocity;
+
+        private readonly HashSet<Rigidbody2D> currentRiders = new();
+        private readonly HashSet<Rigidbody2D> previousRiders = new();
+
+        private readonly RaycastHit2D[] hitBuffer = new RaycastHit2D[16];
+        private ContactFilter2D contactFilter;
+
         void Awake()
         {
-            platformRb = GetComponent<Rigidbody2D>();
-            platformRb.gravityScale = 0f;
+            platformCollider = GetComponent<BoxCollider2D>();
+            contactFilter = new ContactFilter2D();
+            contactFilter.useTriggers = false;
+            contactFilter.useLayerMask = false; 
         }
 
         void FixedUpdate()
         {
             MovePlatform();
+            DetectRiders();
+            CarryRiders();
+            HandleDepartures();
         }
 
         public void MovePlatform()
         {
-            if (skipAllChecks)
+            if (platformPoints.Count == 0)
                 return;
 
-            var getDistance = Distance.GetDistanceInfo(platformPoints[currentPoint].position, transform.position);
+            Vector2 beforeMove = transform.position;
 
-            if(getDistance.distance < 0.1f)
+            var getDistance = Distance.GetDistanceInfo(platformPoints[currentPoint].position, transform.position);
+            if (getDistance.distance < 0.1f)
             {
-                if(oneWayTrip)
+                if (oneWayTrip)
                 {
-                    if (currentPoint == platformPoints.Count - 1)
-                    {
-                        skipAllChecks = true;
-                        return;
-                    }
+                    this.enabled = false;
                 }
                 currentPoint = (currentPoint + 1) % platformPoints.Count;
-                //Debug.Log("")
-                platformRb.linearVelocity = Vector2.zero;
+                currentVelocity = Vector2.zero;
                 return;
             }
 
-            var goInDirection = getDistance.directionNormalized * platformSpeed;
-            Debug.Log($"{goInDirection}");
-            platformRb.linearVelocity = goInDirection;
+            transform.position = Vector2.MoveTowards(
+                transform.position,
+                platformPoints[currentPoint].position,
+                platformSpeed * Time.fixedDeltaTime
+            );
+
+            currentVelocity = ((Vector2)transform.position - beforeMove) / Time.fixedDeltaTime;
+        }
+
+        private void DetectRiders()
+        {
+            previousRiders.Clear();
+            foreach (var rb in currentRiders)
+                previousRiders.Add(rb);
+
+            currentRiders.Clear();
+
+            if (!moveObjects || platformCollider == null)
+                return;
+
+            Bounds bounds = platformCollider.bounds;
+            Vector2 origin = bounds.center;
+            origin.y = bounds.max.y;
+            Vector2 size = new Vector2(bounds.size.x, 0.05f);
+
+            int count = Physics2D.BoxCast(origin, size, 0f, Vector2.up, contactFilter, hitBuffer, rideDetectionDistance);
+
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hitBuffer[i];
+                if (hit.rigidbody == null) continue;
+                if (hit.rigidbody.bodyType != RigidbodyType2D.Dynamic) continue;
+
+                if (!hit.collider.TryGetComponent<Rideable>(out _)) continue;
+
+                currentRiders.Add(hit.rigidbody);
+            }
+        }
+
+        private void CarryRiders()
+        {
+            if (currentRiders.Count == 0)
+                return;
+
+            Vector2 delta = currentVelocity * Time.fixedDeltaTime;
+            foreach (var rb in currentRiders)
+            {
+                if (rb == null) continue;
+                rb.position += currentVelocity * Time.fixedDeltaTime;
+                //rb.MovePosition(rb.position + delta);
+            }
+        }
+
+        private void HandleDepartures()
+        {
+            foreach (var rb in previousRiders)
+            {
+                if (rb == null) continue;
+                if (!currentRiders.Contains(rb))
+                {
+                    rb.linearVelocity += currentVelocity;
+                }
+            }
         }
 
         public void AddPoint(Transform point)
         {
-            if(platformPoints.Contains(point))
+            if (platformPoints.Contains(point))
             {
 #if UNITY_EDITOR
                 Debug.LogWarning($"{gameObject.name} already contains {point.gameObject}'s transform in the list!");
@@ -76,20 +139,18 @@ namespace Systems.Interactors.Platform
             }
             platformPoints.Add(point);
         }
+
         public void RemovePoint(Transform point)
         {
-            if (!platformPoints.Contains(point))
-                return;
-
             platformPoints.Remove(point);
         }
 
         public void ModifySpeed(float speed)
         {
-            if (speed < 0)
-                return;
+            if (speed < 0) return;
             platformSpeed = speed;
         }
+
         public void ResetSpeed() => platformSpeed = baseSpeed;
     }
 }

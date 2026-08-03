@@ -4,12 +4,16 @@ using UnityEngine;
 using Newtonsoft.Json;
 using Player.Movement.Structs;
 using Player.Currency.Structs;
-
 namespace Player.Data
 {
     [System.Serializable]
     public class PlayerData : MonoBehaviour
     {
+        public const int CurrentSaveVersion = 1;
+
+        [Header("Save Meta")]
+        public int saveVersion = CurrentSaveVersion;
+
         [Header("Movement Structs")]
         public BlinkData blinkData;
         public DashData dashData;
@@ -17,16 +21,24 @@ namespace Player.Data
         public JumpData jumpData;
         public MovementData movementData;
         public StaminaData staminaData;
-
         [Header("Currency Struct")]
         public CurrencyData currencyData;
-
         [SerializeField]
         bool doSaveBool = true;
+        [SerializeField]
+        bool resetToDefaults = false;
+        public void ResetAllCharges()
+        {
+            blinkData.blinkStruct.ResetCharges();
+            dashData.dashStruct.ResetCharges();
+            gravityData.gravityStruct.ResetCharges();
+            jumpData.jumpStruct.ResetCharges();
+            staminaData.staminaStruct.ResetCharges();
+        }
         private void Awake()
         {
             bool hasData = LoadPlayerData();
-            if (!hasData)
+            if (!hasData || resetToDefaults)
             {
                 blinkData.SetDefaults();
                 dashData.SetDefaults();
@@ -34,14 +46,28 @@ namespace Player.Data
                 jumpData.SetDefaults();
                 movementData.SetDefaults();
                 currencyData.SetDefaults();
+                staminaData.SetDefaults();
+                saveVersion = CurrentSaveVersion;
                 bool saveSuccess = SavePlayerData();
                 if (saveSuccess)
                 {
                     Debug.Log("Player data initialized and saved successfully.");
                 }
             }
+            else if (saveVersion < CurrentSaveVersion)
+            {
+                MigrateSave();
+            }
             if (doSaveBool)
                 SavePlayerData();
+        }
+
+        private void MigrateSave()
+        {
+
+            saveVersion = CurrentSaveVersion;
+            SavePlayerData();
+            Debug.Log($"Player data migrated to save version {CurrentSaveVersion}.");
         }
 
         public bool SavePlayerData()
@@ -50,12 +76,14 @@ namespace Player.Data
             {
                 var saveData = new
                 {
+                    saveVersion,
                     blinkData,
                     dashData,
                     gravityData,
                     jumpData,
                     movementData,
-                    currencyData
+                    currencyData,
+                    staminaData
                 };
                 string jsonData = JsonConvert.SerializeObject(saveData, Formatting.Indented);
                 File.WriteAllText(SaveSystem.FilePath, jsonData);
@@ -78,7 +106,6 @@ namespace Player.Data
                     JsonConvert.PopulateObject(jsonData, this);
                     return true;
                 }
-
                 else
                 {
                     Debug.LogWarning("Player data file not found at: " + SaveSystem.FilePath);
@@ -91,10 +118,8 @@ namespace Player.Data
                 return false;//this will pretty much say if the load failed or succeeded in the future when it's written out
             }
         }
-
         public void SetPlayerData()
         { }
-
 #if UNITY_EDITOR
         public bool doSave = false;
         private void Update()
@@ -111,7 +136,6 @@ namespace Player.Data
         }
 #endif
     }
-
     public static class SaveSystem
     {
         public static string FilePath => Application.persistentDataPath + "/playerdata.json";

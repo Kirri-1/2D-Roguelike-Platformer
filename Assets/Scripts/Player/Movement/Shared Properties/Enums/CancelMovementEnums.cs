@@ -34,7 +34,7 @@ namespace Player.Movement.SharedProperties
             cancelMovementType = CancelMovementType.None;
         }
 
-        public bool HasAnyFlag(HashSet<CancelMovementType> flags)
+        public bool HasAnyFlagHashSet(HashSet<CancelMovementType> flags)
         {
             foreach (var flag in flags)
             {
@@ -42,6 +42,11 @@ namespace Player.Movement.SharedProperties
                     return true;
             }
             return false;
+        }
+
+        public bool HasAnyFlags(CancelMovementType flags)
+        {
+            return (cancelMovementType & flags) != 0;
         }
 
         public bool HasSpecificFlag(CancelMovementType flag)

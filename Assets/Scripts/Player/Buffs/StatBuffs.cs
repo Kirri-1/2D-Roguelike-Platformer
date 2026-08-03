@@ -5,25 +5,68 @@ using UnityEngine;
 public struct StatBuffs
 {
     [SerializeField]
-    [JsonProperty("TempBuffs")]
-    float tempBuffs;
     [JsonIgnore]
-    public float TempBuffs => tempBuffs;
+    float tempFlat;
+    [JsonIgnore]
+    public float TempFlat => tempFlat;
+    [SerializeField]
+    [JsonIgnore]
+    float tempPercent;
+    [JsonIgnore]
+    public float TempPercent => tempPercent;
 
     [SerializeField]
-    [JsonProperty("PermBuffs")]
-    float permBuffs;
+    [JsonProperty("PermFlat")]
+    float permFlat;
     [JsonIgnore]
-    public float PermBuffs => permBuffs;
+    public float PermFlat => permFlat;
+    [SerializeField]
+    [JsonProperty("PermPercent")]
+    float permPercent;
+    [JsonIgnore]
+    public float PermPercent => permPercent;
 
-    public void ModifyTempBuffs(float amount) => tempBuffs += amount;
-    public void ResetTempBuffs() => tempBuffs = 0;
-
-    public void ModifyPermBuffs(float amount) => permBuffs += amount;
-    public void ResetPermBuffs() => permBuffs = 0;
-
-    public float TotalBuffs()
+    public void ModifyTempFlat (float amount, MathEnums.MathOperation operation)
     {
-        return permBuffs + tempBuffs;
+        MathEnums.ApplyMathOperation(ref tempFlat, amount, operation);
+    }
+    public void ModifyTempPercent(float amount, MathEnums.MathOperation operation)
+    {
+        MathEnums.ApplyMathOperation(ref tempPercent, amount, operation);
+    }
+
+    public void ResetTempBuffs()
+    {
+        tempFlat = 0;
+        tempPercent = 0;
+    }
+
+    public void ModifyPermFlat(float amount, MathEnums.MathOperation operation)
+    {
+        MathEnums.ApplyMathOperation(ref permFlat, amount, operation);
+    }
+
+    public void ModifyPermPercent(float amount, MathEnums.MathOperation operation)
+    {
+        MathEnums.ApplyMathOperation(ref permPercent, amount, operation);
+    }
+
+    public void ResetPermBuffs()
+    {
+        permFlat = 0;
+        permPercent = 0;
+    }
+
+    public float TotalBuffs(float baseValue)
+    {
+        float totalFlat = permFlat + tempFlat;
+        float totalPercent = permPercent + tempPercent;
+
+        float modificationAmount = totalFlat;
+
+        if (totalPercent != 0)
+            modificationAmount += (baseValue + totalFlat) * (totalPercent / 100f);
+
+        return modificationAmount;
     }
 }

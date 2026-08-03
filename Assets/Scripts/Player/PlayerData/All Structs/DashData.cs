@@ -45,17 +45,52 @@ namespace Player.Movement.Structs
             dashStruct.SetDefaults(1);
         }
 
-        public float TotalSpeed()
+        public float TotalSpeed(MathEnums.MathOperation modifier = MathEnums.MathOperation.Add)
         {
-            return dashSpeed + dashSpeedBuff.TotalBuffs();
+            float newSpeed = dashSpeed;
+
+            float combinedBuffAmount = dashSpeedBuff.TotalBuffs(dashSpeed);
+
+            switch (modifier)
+            {
+                case MathEnums.MathOperation.Add:
+                    newSpeed += combinedBuffAmount;
+                    break;
+
+                case MathEnums.MathOperation.Override:
+                    newSpeed = combinedBuffAmount;
+                    break;
+
+                default:
+                    Debug.LogError("Unhandled MathOperation in TotalSpeed");
+                 break;
+            }
+            return newSpeed;
         }
 
-        public float TotalDuration()
+        public float TotalDuration(MathEnums.MathOperation modifier = MathEnums.MathOperation.Add)
         {
-            return dashDuration + dashDurationBuff.TotalBuffs();
+            float newDuration = dashDuration;
+            float combinedBuffAmount = dashDurationBuff.TotalBuffs(dashDuration);
+            switch (modifier)
+            {
+                case MathEnums.MathOperation.Add:
+                    newDuration += combinedBuffAmount;
+                    break;
+
+                case MathEnums.MathOperation.Override:
+                    newDuration = combinedBuffAmount;
+                    break;
+
+                default:
+                    Debug.LogError("Unhandled MathOperation in TotalDuration");
+                    break;
+            }
+            return newDuration;
         }
 
         public int MaxCharges() => dashStruct.MaxCharges;
         public int CurrentCharge() => dashStruct.CurrentCharge;
+
     }
 }

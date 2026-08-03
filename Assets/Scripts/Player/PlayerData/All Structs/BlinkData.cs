@@ -26,18 +26,18 @@ public struct BlinkData
 
     public StatBuffs blinkDistanceBuff;
 
-    public void ModifyDistance(float amount)
+    public void ModifyDistance(float amount, MathEnums.MathOperation modifier)
     {
-        blinkDistance += amount;
+        MathEnums.ApplyMathOperation(ref blinkDistance, amount, modifier);
     }
     public void IncreaseCharge(int amount)
     {
         blinkStruct.IncreaseCharge(amount);
     }
 
-    public void ModifyDistanceCheck(float amount)
+    public void ModifyDistanceCheck(float amount, MathEnums.MathOperation modifier)
     {
-        blinkDistanceCheck += amount;
+        MathEnums.ApplyMathOperation(ref blinkDistanceCheck, amount, modifier);
     }
 
     public void Unlock() => blinkStruct.Unlock();
@@ -50,10 +50,29 @@ public struct BlinkData
         blinkStruct.SetDefaults(1);
     }
 
-    public float TotalDistance()
+    public float TotalDistance(MathEnums.MathOperation modifier = MathEnums.MathOperation.Add)
     {
-        return blinkDistance + blinkDistanceBuff.TotalBuffs();
+        float newDistance = blinkDistance;
+
+        float combinedBuffAmount = blinkDistanceBuff.TotalBuffs(blinkDistance);
+
+        switch (modifier)
+        {
+            case MathEnums.MathOperation.Add:
+                newDistance += combinedBuffAmount;
+                break;
+
+            case MathEnums.MathOperation.Override:
+                newDistance = combinedBuffAmount;
+                break;
+
+            default:
+                Debug.LogError("Unhandled MathOperation in TotalDistance");
+                break;
+        }
+        return newDistance;
     }
+
     public int MaxCharges() => blinkStruct.MaxCharges;
     public int CurrentCharge() => blinkStruct.CurrentCharge;
 }

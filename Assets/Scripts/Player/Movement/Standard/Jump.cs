@@ -4,6 +4,7 @@ using DebugN;
 using Player.Movement.SharedProperties;
 using Level.Rules;
 using Player.Movement.Core;
+using Player.Movement.Structs;
 
 namespace Player.Movement.Standard
 {
@@ -13,14 +14,12 @@ namespace Player.Movement.Standard
 
         public bool jumpRequested = false;
 
-        //HashSet<CancelMovementEnums.CancelMovementType> jumpCancelEnums = new HashSet<CancelMovementEnums.CancelMovementType>()
-        //{
-        //    CancelMovementEnums.CancelMovementType.Attack,
-        //    CancelMovementEnums.CancelMovementType.Stun,
-        //    CancelMovementEnums.CancelMovementType.Knockback,
-        //    CancelMovementEnums.CancelMovementType.Blink
-        //};
-        //         ^ potential future stuff? Keeping it just in case
+        CancelMovementEnums.CancelMovementType jumpDisabler =
+            CancelMovementEnums.CancelMovementType.Attack |
+            CancelMovementEnums.CancelMovementType.Stun |
+            CancelMovementEnums.CancelMovementType.Knockback |
+            CancelMovementEnums.CancelMovementType.Jump |
+            CancelMovementEnums.CancelMovementType.Cutscene;
 
         protected override void Awake()
         {
@@ -47,24 +46,33 @@ namespace Player.Movement.Standard
 
         private void FixedUpdate()
         {
-            if (!jumpRequested)
-                return;
             var levelData = LevelRulesScript.Instance.MovementStruct().jumpData;
-            if (!playerData.jumpData.jumpStruct.CanUseAbility(levelData.MaxCharges()))
-            {
-                jumpRequested = false;
+
+            if (!CanJump(levelData))
                 return;
-            }
-            //if(cancelMovementEnums.cancelMovementType != CancelMovementEnums.CancelMovementType.None)
-            //{
-            //    jumpRequested = false;
-            //    return;
-            //}
+
+            
             float jumpForce = Mathf.Min(playerData.jumpData.TotalJumpForce(), levelData.JumpForce);
             JumpVoid(jumpForce);
             jumpRequested = false;
         }
 
+        bool CanJump(JumpData levelData)
+        {
+            if (!jumpRequested)
+                return false;
+            if (!playerData.jumpData.jumpStruct.CanUseAbility(levelData.jumpStruct.MaxCharges))
+            {
+                jumpRequested = false;
+                return false;
+            }
+            if (cancelMovementEnums.HasAnyFlags(jumpDisabler))
+            {
+                jumpRequested = false;
+                return false;
+            }
+            return true;
+        }
 
         void JumpVoid(float jumpForce)
         {
@@ -72,6 +80,7 @@ namespace Player.Movement.Standard
             cancelMovementEnums.RemoveCancelMovementType(CancelMovementEnums.CancelMovementType.Dash);
 
             float jumpVelocity = gravity.GravityStrength * gravity.TimeToJumpApex;
+            Debug.Log($"calculated={jumpVelocity}, jumpForce cap={jumpForce}");
             jumpVelocity = Mathf.Min(jumpVelocity, jumpForce);
 
             playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, jumpVelocity);
@@ -86,6 +95,6 @@ namespace Player.Movement.Standard
                 playerData.jumpData.jumpStruct.ResetCharges();
         }
         public void IncreaseJumpCharge(int amount = 1) => playerData.jumpData.jumpStruct.IncreaseCharge(amount);
-        public void ModifyJumpForce(float amount = 1f) => playerData.jumpData.ModifyJumpForce(amount);
+        public void ModifyJumpForce(MathEnums.MathOperation modifier, float amount = 1f) => playerData.jumpData.ModifyJumpForce(amount, modifier);
     }
 }

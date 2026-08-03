@@ -18,14 +18,9 @@ public struct MovementData
 
     public StatBuffs movementSpeedBuff;
 
-    public void ModifyMovementSpeed(float amount)
+    public void ModifyMovementSpeed(float amount, MathEnums.MathOperation modifier)
     {
-          movementSpeed += amount;
-    }
-
-    public void SetMovementSpeed(float newSpeed)
-    {
-        movementSpeed = newSpeed;
+        MathEnums.ApplyMathOperation(ref movementSpeed, amount, modifier);
     }
 
     public void Unlock() => isUnlocked = true;
@@ -37,8 +32,26 @@ public struct MovementData
         isUnlocked = true;
     }
 
-    public float TotalSpeed()
+    public float TotalSpeed(MathEnums.MathOperation modifier = MathEnums.MathOperation.Add)
     {
-        return movementSpeed + movementSpeedBuff.TotalBuffs();
+        float newSpeed = movementSpeed;
+
+        float combinedBuffAmount = movementSpeedBuff.TotalBuffs(movementSpeed);
+
+        switch (modifier)
+        {
+            case MathEnums.MathOperation.Add:
+                newSpeed += combinedBuffAmount;
+                break;
+
+            case MathEnums.MathOperation.Override:
+                newSpeed = combinedBuffAmount;
+                break;
+
+            default:
+                Debug.LogError("Unhandled MathOperation in TotalSpeed");
+                break;
+        }
+        return newSpeed;
     }
 }

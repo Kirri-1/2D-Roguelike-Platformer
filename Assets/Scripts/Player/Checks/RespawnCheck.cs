@@ -29,7 +29,7 @@ namespace Environment.Hazards
 
                 //later on I can do sounds, animations, etc. Although that may be within the RespawnOwner script instead,
                 //with each Respawn having it's own animation and sounds that I pass in through the parameters.
-                owner.Respawn();
+                owner.Respawn(true);
             }
         }
     }

@@ -10,6 +10,16 @@ namespace Player.Movement.Standard
     {
         InputAction moveAction;
         [SerializeField] float deceleration = 50f;
+
+        CancelMovementEnums.CancelMovementType movementDisabler =
+            CancelMovementEnums.CancelMovementType.Jump |
+            CancelMovementEnums.CancelMovementType.Dash |
+            CancelMovementEnums.CancelMovementType.Attack |
+            CancelMovementEnums.CancelMovementType.Stun |
+            CancelMovementEnums.CancelMovementType.Knockback |
+            CancelMovementEnums.CancelMovementType.Blink |
+            CancelMovementEnums.CancelMovementType.Cutscene;
+
         protected override void Awake()
         {
             base.Awake();
@@ -18,12 +28,15 @@ namespace Player.Movement.Standard
 
         private void FixedUpdate()
         {
-            if (cancelMovementEnums.cancelMovementType != CancelMovementEnums.CancelMovementType.None
-                && cancelMovementEnums.cancelMovementType != CancelMovementEnums.CancelMovementType.Jump)
+            if(!CanMove())
                 return;
             Move();
         }
 
+        bool CanMove()
+        {
+            return !cancelMovementEnums.HasAnyFlags(movementDisabler);
+        }
 
         private void Move()
         {
@@ -52,7 +65,6 @@ namespace Player.Movement.Standard
             }
         }
 
-        public void ModifyMovementSpeed(float amount) => playerData.movementData.ModifyMovementSpeed(amount);
-        public void SetMovementSpeed(float newSpeed) => playerData.movementData.SetMovementSpeed(newSpeed);
+        public void ModifyMovementSpeed(float amount, MathEnums.MathOperation modifier) => playerData.movementData.ModifyMovementSpeed(amount, modifier);
     }
 }

@@ -51,8 +51,8 @@ namespace Scenes.Transitions
                     Debug.LogError($"No entryway found with name {entryWayString}");
                     return;
                 }
-                respawnOwner.SetRespawnerTransform(entryWayObject.transform, entryWayObject.Offset);
-                respawnOwner.Respawn(false);
+                respawnOwner.SetRespawnPoint(entryWayObject.transform, entryWayObject.Offset);
+                respawnOwner.Respawn(true);
             }
             transitionCoroutine = null;
         }

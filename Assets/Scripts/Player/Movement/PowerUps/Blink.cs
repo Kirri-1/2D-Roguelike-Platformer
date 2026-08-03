@@ -23,6 +23,14 @@ namespace Player.PowerUps
         private RaycastHit2D[] blinkHits = new RaycastHit2D[64];
         private ContactFilter2D blinkFilter = ContactFilter2D.noFilter;
 
+        CancelMovementEnums.CancelMovementType blinkDisabler =
+            CancelMovementEnums.CancelMovementType.Jump |
+            CancelMovementEnums.CancelMovementType.Dash |
+            CancelMovementEnums.CancelMovementType.Attack |
+            CancelMovementEnums.CancelMovementType.Stun |
+            CancelMovementEnums.CancelMovementType.Knockback |
+            CancelMovementEnums.CancelMovementType.Blink |
+            CancelMovementEnums.CancelMovementType.Cutscene;
         protected override void Awake()
         {
             base.Awake();
@@ -44,22 +52,31 @@ namespace Player.PowerUps
 
         private void FixedUpdate()
         {
-            if (!blinkRequested)
+            if (!CanBlink())
                 return;
-            var levelData = LevelRulesScript.Instance.MovementStruct().blinkData.blinkStruct;
-            if (!playerData.blinkData.blinkStruct.CanUseAbility(levelData.MaxCharges))
-            {
-                blinkRequested = false;
-                return;
-            }
-            if(cancelMovementEnums.cancelMovementType != CancelMovementEnums.CancelMovementType.None)
-            {
-                blinkRequested = false;
-                return;
-            }
-
+          
             BlinkVoid(SetBlinkDistance());
             blinkRequested = false;
+        }
+
+        bool CanBlink()
+        {
+            if (!blinkRequested)
+                return false;
+
+            var levelData = LevelRulesScript.Instance.MovementStruct().blinkData.blinkStruct;
+            if (!playerData.blinkData.blinkStruct.CanUseAbility(levelData.MaxCharges))
+            { 
+                blinkRequested = false;
+                return false; 
+            }
+
+            if(cancelMovementEnums.HasAnyFlags(blinkDisabler))
+            {
+                blinkRequested = false;
+                return false;
+            }
+            return true;
         }
 
         float SetBlinkDistance()
@@ -177,6 +194,6 @@ namespace Player.PowerUps
         }
 
         public void IncreaseBlinkCount(int amount = 1) => playerData.blinkData.blinkStruct.IncreaseCharge(amount);
-        public void ModifyBlinkDistance(float amount = 1f) => playerData.blinkData.ModifyDistance(amount);
+        public void ModifyBlinkDistance(MathEnums.MathOperation modifier, float amount = 1f) => playerData.blinkData.ModifyDistance(amount, modifier);
     }
 }

@@ -33,11 +33,10 @@ namespace RoomN.Manager
 
             mainCamera.transform.position = cameraTransform.position;
 
-            respawnOwner.SetRespawnerTransform(targetSpawnPoint);
-            respawnOwner.Respawn(false);
+            respawnOwner.SetRespawnPoint(targetSpawnPoint);
+            respawnOwner.PlayerTransition();
 
 
-            // Now you can trigger events here that other systems listen to
             Debug.Log($"Entered room: {newRoom.name}");
         }
     }

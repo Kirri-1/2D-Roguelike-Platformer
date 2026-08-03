@@ -19,6 +19,15 @@ namespace Player.Movement.DashN
 
         Coroutine dashCoroutine;
 
+        CancelMovementEnums.CancelMovementType dashDisabler =
+            CancelMovementEnums.CancelMovementType.Jump |
+            CancelMovementEnums.CancelMovementType.Blink |
+            CancelMovementEnums.CancelMovementType.Attack |
+            CancelMovementEnums.CancelMovementType.Stun |
+            CancelMovementEnums.CancelMovementType.Knockback |
+            CancelMovementEnums.CancelMovementType.Dash |
+            CancelMovementEnums.CancelMovementType.Cutscene;
+
         protected override void Awake()
         {
             base.Awake();
@@ -77,7 +86,7 @@ namespace Player.Movement.DashN
                 return false;
             }
 
-            if (cancelMovementEnums.cancelMovementType != CancelMovementEnums.CancelMovementType.None)
+            if (cancelMovementEnums.HasAnyFlags(dashDisabler))
             {
                 dashRequested = false;
                 return false;
