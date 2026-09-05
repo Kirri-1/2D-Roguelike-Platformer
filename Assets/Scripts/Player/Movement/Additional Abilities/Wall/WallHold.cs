@@ -1,106 +1,88 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using System.Collections;
 using Systems.Gravity;
-
 namespace Player.Movement.AdditionalAbilities.WallAbilities.Hold
 {
     public class WallHold : AbstractWallComponent, IGravityDisabler
     {
         InputAction holdAction;
         bool wallGrabRequested = false;
+
         [SerializeField]
-            private int consumeCharge = 0; //TODO: make this float a static number that actually consumes a decent amount of stamina
+        float climbSpeed = 5f; //MAKE THIS A STRUCT USING STATBUFFS (but no MovementStruct as it doesn't require charges)
+        [SerializeField]
+        float staminaDrainPerSecond = 10f; //TODO: tune this to a sensible value
+
         protected override void Awake()
         {
             base.Awake();
             holdAction = inputManager.PlayerInput.Player.WallGrab;
         }
 
-        protected override void OnCollisionEnter2D(Collision2D collision)
-        {
-            base.OnCollisionEnter2D(collision);
-            if (currentWall == null)
-                return;
-        }
-        protected override void OnCollisionExit2D(Collision2D collision)
-        {
-            base.OnCollisionExit2D(collision);
-        }
-
         private void OnEnable()
         {
             holdAction.Enable();
-            holdAction.performed += _ =>
-            {
-                wallGrabRequested = true;
-                wallState.AddWallState(WallStateComponent.WallStateType.Hold);
-                gravity.AddGravityDisabler(this);
-            };
-            holdAction.canceled += _ =>
-                {
-                    wallGrabRequested = false;
-                    wallState.RemoveWallState(WallStateComponent.WallStateType.Hold);
-                    gravity.RemoveGravityDisabler(this);
-                };
+            holdAction.performed += OnHoldPerformed;
+            holdAction.canceled += OnHoldCanceled;
         }
+
         private void OnDisable()
         {
             holdAction.Disable();
+            holdAction.performed -= OnHoldPerformed;
+            holdAction.canceled -= OnHoldCanceled;
+        }
+
+        void OnHoldPerformed(InputAction.CallbackContext _) => wallGrabRequested = true;
+
+        void OnHoldCanceled(InputAction.CallbackContext _)
+        {
+            wallGrabRequested = false;
+            ExitHold();
         }
 
         protected override void Update()
         {
             base.Update();
             if (!holdAction.IsPressed())
-                return;
-            wallGrabRequested = true;
+                wallGrabRequested = false;
         }
 
         private void FixedUpdate()
         {
-            if (!wallGrabRequested)
-                return;
-            gravity.AddGravityDisabler(this);
-            Debug.Log("Wall grab requested");
-            if (!playerData.staminaData.HasStamina())
+            if (!wallGrabRequested || currentWall == null || !playerData.staminaData.HasStamina())
             {
-                wallGrabRequested = false;
-                Debug.Log("Player doesn't have stamina");
-                gravity.RemoveGravityDisabler(this);
-                wallState.RemoveWallState(WallStateComponent.WallStateType.Hold);
+                if (IsCorrectWallState(WallStateComponent.WallStateType.Hold))
+                    ExitHold();
                 return;
             }
-            if (currentWall == null)
-            {
-                Debug.Log("Player isn't touching a wall");
-                wallGrabRequested = false;
-                gravity.RemoveGravityDisabler(this);
-                wallState.RemoveWallState(WallStateComponent.WallStateType.Hold);
-                return;
-            }
+
             WallGrab();
-            wallGrabRequested = false; //since I have it here, I don't really need it in WallGrab
         }
 
         void WallGrab()
         {
-            if(wallState.WallState != WallStateComponent.WallStateType.Hold)
-                wallState.AddWallState(WallStateComponent.WallStateType.Hold);
+            if (!IsCorrectWallState(WallStateComponent.WallStateType.Hold))
+            {
+                wallState.SetWallState(WallStateComponent.WallStateType.Hold);
+                gravity.AddGravityDisabler(this);
+            }
 
-            if ((wallState.WallState & WallStateComponent.WallStateType.Climbing) == 0
-                && (wallState.WallState & WallStateComponent.WallStateType.Sliding) == 0)
-            {
-                playerRb.linearVelocity = Vector2.zero;
-                int finalConsumeCharge = (int)(playerData.staminaData.TotalStamina() * (consumeCharge / 100f) / 50f);
-                //int finalConsumeCharge = Mathf.Max((int)(playerData.staminaData.TotalStamina() * (consumeCharge / 100f) / 50f), 1);
-                //TO DO: make the consume charge actually consume a decent amount using the formula above this
-                playerData.staminaData.staminaStruct.ConsumeCharge(finalConsumeCharge);
-            }
-            else
-            {
-                Debug.Log("Player is already climbing or sliding, not consuming stamina");
-            }
+            Vector2 input = abilityAction.ReadValue<Vector2>();
+            playerRb.linearVelocity = new Vector2(0f, input.y * climbSpeed);
+
+            float drain = staminaDrainPerSecond * Time.fixedDeltaTime;
+            playerData.staminaData.staminaStruct.ConsumeCharge((int)drain);
+
+            if (!playerData.staminaData.HasStamina())
+                wallState.SetWallState(WallStateComponent.WallStateType.Sliding);
+        }
+
+        void ExitHold()
+        {
+            gravity.RemoveGravityDisabler(this);
+            if (IsCorrectWallState(WallStateComponent.WallStateType.Hold))
+                wallState.ResetWallState();
         }
     }
 }

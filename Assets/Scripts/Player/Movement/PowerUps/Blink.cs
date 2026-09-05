@@ -6,6 +6,9 @@ using Player.Movement.SharedProperties;
 using Player.PowerUps.Blockers;
 using Level.Rules;
 using Player.Movement.Core;
+using ProjectSystems.MathEnums;
+
+//TO DO: Separate Raycasting and collision detection from the blink logic, so that it can be used in other abilities as well.
 
 namespace Player.PowerUps
 {
@@ -47,7 +50,6 @@ namespace Player.PowerUps
                 blinkRequested = true;
                 return;
             }
-            ResetBlink();
         }
 
         private void FixedUpdate()
@@ -91,92 +93,22 @@ namespace Player.PowerUps
                 Debug.Log("Blink attempted");
 
             cancelMovementEnums.AddCancelMovementType(CancelMovementEnums.CancelMovementType.Blink);
-            Vector2 moveInput = moveAction.ReadValue<Vector2>();
 
-            Vector2 blinkDirection = GetBlinkDirection(moveInput);
-            Vector2 moveDirection = blinkDirection.normalized;
-
-            Vector2 castSize = new Vector2(playerCollider.bounds.size.x, playerCollider.bounds.size.y * 0.9f);
+            Vector2 moveDirection = GetBlinkDirection(moveAction.ReadValue<Vector2>()).normalized;
             float castDistance = blinkDistance;
 
-            int hitCount = Physics2D.BoxCast(transform.position, castSize, 0f, moveDirection, blinkFilter, blinkHits, castDistance);
+            BlinkHitInfo hitInfo = ScanForBlockers(moveDirection, castDistance);
+            BlinkCastResult result = ResolveBlinkTravel(hitInfo, castDistance);
 
-            RaycastHit2D closestBlocker = new RaycastHit2D();
-            bool foundBlocker = false;
-            bool foundHardBlocker = false;
-            float shortestDistance = float.MaxValue;
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                if (blinkHits[i].collider == playerCollider) continue;
-
-                if (blinkHits[i].collider.TryGetComponent(out BlinkBlocker blinkBlocker))
-                {
-                    if (blinkBlocker.CompletelyBlock)
-                    {
-                        if(blinkHits[i].distance < shortestDistance)
-                        {
-                            shortestDistance = blinkHits[i].distance;
-                            closestBlocker = blinkHits[i];
-                            foundBlocker = false;
-                            foundHardBlocker = true;
-                        }
-                        if (DebugMode.DebugModeActive)
-                            Debug.Log("Hard BlinkBlocker hit", blinkHits[i].collider.gameObject);
-                        continue;
-                    }
-
-                    if (blinkHits[i].distance < shortestDistance)
-                    {
-                        shortestDistance = blinkHits[i].distance;
-                        closestBlocker = blinkHits[i];
-                        foundBlocker = true;
-                    }
-                }
-            }
-            if (!foundBlocker && foundHardBlocker)
+            if (result.Cancelled)
             {
                 cancelMovementEnums.RemoveCancelMovementType(CancelMovementEnums.CancelMovementType.Blink);
                 return;
             }
 
-            Vector2 newLocation;
-            if (foundBlocker)
-            {
-                newLocation = (Vector2)transform.position + moveDirection * shortestDistance;
-                if (shortestDistance < playerData.blinkData.BlinkDistanceCheck)
-                {
-                    cancelMovementEnums.RemoveCancelMovementType(CancelMovementEnums.CancelMovementType.Blink);
-                    if (DebugMode.DebugModeActive)
-                        Debug.Log("Blink cancelled due to short distance");
-                    return;
-                }
-                playerRb.position = newLocation;
-            }
-            else
-            {
-                newLocation = (Vector2)transform.position + moveDirection * castDistance;
-                playerRb.position = newLocation;
-            }
-            playerRb.linearVelocity = Vector2.zero;
-
-            if (DebugMode.DebugModeActive)
-                Debug.Log("Blinked in direction: " + moveDirection);
-
-            if (blinkCoroutine != null)
-            {
-                StopCoroutine(blinkCoroutine);
-            }
-            blinkCoroutine = StartCoroutine(BlinkCoroutine());
+            ApplyBlink(moveDirection, result.TravelDistance);
+            StartBlinkCooldown();
             playerData.blinkData.blinkStruct.ConsumeCharge();
-        }
-
-        void ResetBlink()
-        {
-            if (groundCheck.isGrounded)
-            {
-                playerData.blinkData.blinkStruct.ResetCharges();
-            }
         }
 
         IEnumerator BlinkCoroutine()
@@ -195,5 +127,99 @@ namespace Player.PowerUps
 
         public void IncreaseBlinkCount(int amount = 1) => playerData.blinkData.blinkStruct.IncreaseCharge(amount);
         public void ModifyBlinkDistance(MathEnums.MathOperation modifier, float amount = 1f) => playerData.blinkData.ModifyDistance(amount, modifier);
+
+
+        private struct BlinkHitInfo
+        {
+            public bool HardBlock;
+            public bool SoftBlock;
+            public float Distance;
+        }
+        private struct BlinkCastResult
+        {
+            public bool Cancelled;
+            public float TravelDistance;
+        }
+
+        BlinkHitInfo ScanForBlockers(Vector2 moveDirection, float castDistance)
+        {
+            Vector2 castSize = new Vector2(playerCollider.bounds.size.x, playerCollider.bounds.size.y * 0.9f);
+            BoxCastData boxCastData = new BoxCastData(transform.position, castSize, 0f, moveDirection, blinkFilter, castDistance);
+            int hitCount = Cast2D.BoxCast(boxCastData, blinkHits);
+
+            bool foundHard = false;
+            bool foundSoft = false;
+            float shortestDistance = float.MaxValue;
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                if (blinkHits[i].collider == playerCollider) continue;
+                if (!blinkHits[i].collider.TryGetComponent(out BlinkBlocker blinkBlocker)) continue;
+
+                switch (blinkBlocker.BlockerType)
+                {
+                    case BlinkBlocker.BlockType.None:
+                        continue;
+
+                    case BlinkBlocker.BlockType.TrueBlock:
+                        if (blinkHits[i].distance < shortestDistance)
+                        {
+                            shortestDistance = blinkHits[i].distance;
+                            foundHard = true;
+                            foundSoft = false;
+                        }
+                        if (DebugMode.DebugModeActive)
+                            Debug.Log("Hard BlinkBlocker hit", blinkHits[i].collider.gameObject);
+                        continue;
+
+                    case BlinkBlocker.BlockType.EnvironmentBlock:
+                        if (blinkHits[i].distance < shortestDistance)
+                        {
+                            shortestDistance = blinkHits[i].distance;
+                            foundSoft = true;
+                        }
+                        if (DebugMode.DebugModeActive)
+                            Debug.Log("Environment BlinkBlocker hit (stop, don't cancel)", blinkHits[i].collider.gameObject);
+                        continue;
+                }
+            }
+
+            return new BlinkHitInfo { HardBlock = foundHard, SoftBlock = foundSoft, Distance = shortestDistance };
+        }
+
+        BlinkCastResult ResolveBlinkTravel(BlinkHitInfo hitInfo, float castDistance)
+        {
+            if (!hitInfo.SoftBlock && hitInfo.HardBlock)
+                return new BlinkCastResult { Cancelled = true };
+
+            if (hitInfo.SoftBlock)
+            {
+                if (hitInfo.Distance < playerData.blinkData.BlinkDistanceCheck)
+                {
+                    if (DebugMode.DebugModeActive)
+                        Debug.Log("Blink cancelled due to short distance");
+                    return new BlinkCastResult { Cancelled = true };
+                }
+                return new BlinkCastResult { Cancelled = false, TravelDistance = hitInfo.Distance };
+            }
+
+            return new BlinkCastResult { Cancelled = false, TravelDistance = castDistance };
+        }
+
+        void ApplyBlink(Vector2 moveDirection, float travelDistance)
+        {
+            playerRb.position = (Vector2)transform.position + moveDirection * travelDistance;
+            playerRb.linearVelocity = Vector2.zero;
+
+            if (DebugMode.DebugModeActive)
+                Debug.Log("Blinked in direction: " + moveDirection);
+        }
+
+        void StartBlinkCooldown()
+        {
+            if (blinkCoroutine != null)
+                StopCoroutine(blinkCoroutine);
+            blinkCoroutine = StartCoroutine(BlinkCoroutine());
+        }
     }
 }

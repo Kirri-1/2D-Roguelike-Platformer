@@ -1,6 +1,7 @@
 using Newtonsoft.Json;
-using Player.Movement.SharedProperties;
 using UnityEngine;
+using DebugHelper.DebugListManagerN;
+
 
 namespace Player.Movement.Structs
 {
@@ -29,6 +30,7 @@ namespace Player.Movement.Structs
         public void ResetCharges() => currentCharge = 0;
         public void ConsumeCharge(int amount = 1)
         {
+            amount = Mathf.Max(amount, 0);
             currentCharge = Mathf.Min(currentCharge + amount, maxCharges);
         }
 
@@ -59,8 +61,41 @@ namespace Player.Movement.Structs
             if (!isUnlocked) return false;
             int maxAllowed = Mathf.Min(levelMaxCharges, maxCharges);
             if (currentCharge >= maxAllowed) return false;
-            Debug.Log($"Allowed charges: {maxAllowed}. Current: {currentCharge}");
+            if (DebugListManager.Instance == null)
+                Debug.LogError("DebugListManager is null.");
+            else
+            {
+                DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                {
+                    message = $"Ability can be used. Current charge: {currentCharge}, Max allowed: {maxAllowed}",
+                    channelName = "AbilityUsage",
+                    category = DebugListManager.DebugCategory.Info
+                });
+            }
+            //Debug.Log($"Allowed charges: {maxAllowed}. Current: {currentCharge}");
             return true;
+        }
+
+        public bool SetCharge(int newCharge)
+        {
+            if (newCharge < 0 || newCharge > maxCharges)
+            {
+                DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                {
+                    message = $"Attempted to set charge to {newCharge}, which is out of bounds (0-{maxCharges}).",
+                    channelName = "ChargeSetting",
+                    category = DebugListManager.DebugCategory.Error
+                });
+                return false;
+            }
+            currentCharge = newCharge;
+            return true;
+        }
+
+        public int GetCurrentChargesLeft(int levelMaxCharges)
+        {
+            int maxAllowed = Mathf.Min(levelMaxCharges, maxCharges);
+            return Mathf.Max(maxAllowed - currentCharge, 0);
         }
     }
 }

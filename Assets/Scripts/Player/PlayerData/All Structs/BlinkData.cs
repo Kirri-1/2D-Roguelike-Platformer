@@ -1,6 +1,7 @@
 using Newtonsoft.Json;
 using UnityEngine;
 using Player.Movement.Structs;
+using ProjectSystems.MathEnums;
 
 [System.Serializable]
 public struct BlinkData

@@ -1,5 +1,7 @@
 using Newtonsoft.Json;
 using UnityEngine;
+using DebugHelper.DebugListManagerN;
+using ProjectSystems.MathEnums;
 
 [System.Serializable]
 public struct StatBuffs
@@ -26,13 +28,10 @@ public struct StatBuffs
     [JsonIgnore]
     public float PermPercent => permPercent;
 
-    public void ModifyTempFlat (float amount, MathEnums.MathOperation operation)
+    public enum BuffValueType
     {
-        MathEnums.ApplyMathOperation(ref tempFlat, amount, operation);
-    }
-    public void ModifyTempPercent(float amount, MathEnums.MathOperation operation)
-    {
-        MathEnums.ApplyMathOperation(ref tempPercent, amount, operation);
+        Flat,
+        Percent
     }
 
     public void ResetTempBuffs()
@@ -41,14 +40,49 @@ public struct StatBuffs
         tempPercent = 0;
     }
 
-    public void ModifyPermFlat(float amount, MathEnums.MathOperation operation)
+
+    public void ModifyPermBuff(float amount, BuffValueType type, MathEnums.MathOperation operation)
     {
-        MathEnums.ApplyMathOperation(ref permFlat, amount, operation);
+        switch (type)
+        {
+            case BuffValueType.Flat:
+                MathEnums.ApplyMathOperation(ref permFlat, amount, operation);
+                break;
+            case BuffValueType.Percent:
+                MathEnums.ApplyMathOperation(ref permPercent, amount, operation);
+                break;
+            default:
+                DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                {
+                    message = "Unknown BuffValueType: " + type,
+                    sourceComponent = null,
+                    category = DebugListManager.DebugCategory.Assert,
+                    channelName = "StatBuffs"
+                });
+                break;
+        }
     }
 
-    public void ModifyPermPercent(float amount, MathEnums.MathOperation operation)
+    public void ModifyTempBuff(float amount, BuffValueType type, MathEnums.MathOperation operation)
     {
-        MathEnums.ApplyMathOperation(ref permPercent, amount, operation);
+        switch (type)
+        {
+            case BuffValueType.Flat:
+                MathEnums.ApplyMathOperation(ref tempFlat, amount, operation);
+                break;
+            case BuffValueType.Percent:
+                MathEnums.ApplyMathOperation(ref tempPercent, amount, operation);
+                break;
+            default:
+                DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                {
+                    message = "Unknown BuffValueType: " + type,
+                    sourceComponent = null,
+                    category = DebugListManager.DebugCategory.Assert,
+                    channelName = "StatBuffs"
+                });
+                break;
+        }
     }
 
     public void ResetPermBuffs()

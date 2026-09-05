@@ -3,8 +3,6 @@ using Player.Movement.SharedProperties;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Player.Data;
-using Player.InputManagerN;
 using Player.Movement.Core;
 using Systems.Gravity;
 
@@ -42,8 +40,6 @@ namespace Player.Movement.DashN
                 dashRequested = true;
                 return;
             }
-            if(groundCheck.isGrounded && playerData.dashData.dashStruct.CurrentCharge != 0)
-                ResetDash();
         }
         private void FixedUpdate()
         {
@@ -65,14 +61,6 @@ namespace Player.Movement.DashN
             float dashDuration = Mathf.Min(playerData.dashData.TotalDuration(), levelData.DashDuration);
             dashCoroutine = StartCoroutine(DashCoroutine(dashSpeed, dashDuration));
             playerData.dashData.dashStruct.ConsumeCharge();
-        }
-
-        void ResetDash()
-        {
-            if (groundCheck.isGrounded)
-            {
-                playerData.dashData.dashStruct.ResetCharges();
-            }
         }
 
         bool CanDash()
@@ -114,8 +102,8 @@ namespace Player.Movement.DashN
                 yield return new WaitForFixedUpdate();
             }
 
-            float gravityDir = playerRb.gravityScale >= 0 ? playerRb.gravityScale : 1f; //TO DO: Fix this to use Gravity Component
-            if (dashDirection.y * gravityDir > 0)
+            Vector2 gravityDown = gravity.GravityDirection;
+            if (Vector2.Dot(dashDirection, gravityDown) > 0)
                 playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, 0);
 
             cancelMovementEnums.RemoveCancelMovementType(CancelMovementEnums.CancelMovementType.Dash);

@@ -1,20 +1,21 @@
 using UnityEngine;
-using Player.Data;
 using UnityEngine.InputSystem;
-
 namespace Player.Movement.AdditionalAbilities.WallAbilities.Jump
 {
     public class WallJump : AbstractWallComponent
     {
         [SerializeField]
         float wallJumpForce = 15f;
-        Vector2 wallNormal;
         [SerializeField]
+        float staminaCost = 10f; //TODO: tune this to a sensible value
+        [SerializeField]
+        float inputLockoutDuration = 0.2f; //seconds movement input is ignored after launch
+
         bool wallJumpRequested;
         InputAction jumpAction;
-        [SerializeField]
-        private int consumeCharge = 0; //TODO: make this integer a static number that actually consumes a decent amount of stamina
-        public Wall getWall;
+
+        public bool InputLocked => Time.time < lockoutEndTime;
+        float lockoutEndTime;
 
         protected override void Awake()
         {
@@ -22,71 +23,55 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities.Jump
             jumpAction = inputManager.PlayerInput.Player.Jump;
         }
 
-
-        protected override void OnCollisionEnter2D(Collision2D collision)
+        private void OnEnable()
         {
-            base.OnCollisionEnter2D(collision);
-            wallNormal = collision.contacts[0].normal;
+            jumpAction.Enable();
+            jumpAction.performed += OnJumpPerformed;
         }
 
-        protected override void OnCollisionExit2D(Collision2D collision)
+        private void OnDisable()
         {
-            base.OnCollisionExit2D(collision);
+            jumpAction.Disable();
+            jumpAction.performed -= OnJumpPerformed;
         }
 
-        protected override void Update()
-        {
-            if (jumpAction.triggered)
-                wallJumpRequested = true;
-            base.Update();
-            if(getWall != currentWall)
-                getWall = currentWall;
-        }
+        void OnJumpPerformed(InputAction.CallbackContext _) => wallJumpRequested = true;
 
         private void FixedUpdate()
         {
             if (!wallJumpRequested)
                 return;
-            if (currentWall == null)
-            {
-                wallJumpRequested = false;
-                return;
-            }
-            if (!IsCorrectWallState(WallStateComponent.WallStateType.Hold))
-            {
-                wallJumpRequested = false;
-                return;
-            }
-            if (!playerData.staminaData.HasStamina())
-            {
-                wallJumpRequested = false;
-                return;
-            }
-            HandleWallJump();
+
             wallJumpRequested = false;
+
+            if (currentWall == null)
+                return;
+            if (!IsCorrectWallState(WallStateComponent.WallStateType.Hold, WallStateComponent.WallStateType.Sliding))
+                return;
+            if (!playerData.staminaData.HasStamina())
+                return;
+
+            HandleWallJump();
         }
 
         void HandleWallJump()
         {
+            wallState.SetWallState(WallStateComponent.WallStateType.Jump);
+
+            Vector2 inputDirection = abilityAction.ReadValue<Vector2>();
+            bool pressingAwayFromWall = Vector2.Dot(inputDirection, wallNormal) > 0;
+
+            Vector2 launchDirection = pressingAwayFromWall
+                ? (wallNormal + Vector2.up).normalized
+                : Vector2.up;
+
             playerRb.linearVelocity = Vector2.zero;
-            wallState.AddWallState(WallStateComponent.WallStateType.Jump);
-            Vector2 playerFacingDirection = base.abilityAction.ReadValue<Vector2>();
-            Vector2 faceDirection;
-            bool pressingAwayFromWall = Vector2.Dot(playerFacingDirection, wallNormal) > 0;
+            playerRb.AddForce(launchDirection * wallJumpForce, ForceMode2D.Impulse);
 
-            if (pressingAwayFromWall)
-                faceDirection = (wallNormal + Vector2.up).normalized;
-            else
-                faceDirection = Vector2.up;
+            playerData.staminaData.staminaStruct.ConsumeCharge((int)staminaCost);
 
-            playerRb.AddForce(faceDirection * wallJumpForce, ForceMode2D.Impulse);
-            playerData.staminaData.staminaStruct.ConsumeCharge(consumeCharge);
-            Debug.Log("Wall Jumped");
-            ResetWallState();
-        }
+            lockoutEndTime = Time.time + inputLockoutDuration;
 
-        void ResetWallState()
-        {
             wallState.ResetWallState();
         }
     }

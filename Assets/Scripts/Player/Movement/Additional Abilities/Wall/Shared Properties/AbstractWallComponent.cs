@@ -1,17 +1,17 @@
-using System.Collections.Generic;
 using Player.Data;
 using Player.InputManagerN;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Systems.Gravity;
-
+using Environment.EnvironmentalObjects;
 namespace Player.Movement.AdditionalAbilities.WallAbilities
 {
     [RequireComponent(typeof(PlayerData))]
     [RequireComponent(typeof(WallStateComponent))]
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(GravityComponent))]
+    [RequireComponent(typeof(EnvironmentObject))]
     public abstract class AbstractWallComponent : MonoBehaviour
     {
         protected PlayerData playerData;
@@ -21,8 +21,12 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
         protected InputAction abilityAction;
         protected InputManager inputManager;
         protected GravityComponent gravity;
-        ContactFilter2D wallFilter = ContactFilter2D.noFilter;
-        List<Collider2D> nearbyWalls = new List<Collider2D>();
+
+        [SerializeField]
+        protected float wallCheckDistance = 0.2f;
+
+        protected Vector2 wallNormal;
+
         protected virtual void Awake()
         {
             abilityAction = InputManager.Instance.PlayerInput.Player.Movement;
@@ -35,51 +39,40 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
 
         protected virtual void Update()
         {
-            ResetWallStamina();
+            //ResetWallStamina();
+            currentWall = CheckForWall();
         }
 
-        protected virtual void OnCollisionEnter2D(Collision2D collision)
+        Wall CheckForWall()
         {
-            //Debug.Log("Collided with: " + collision.gameObject.name);
-            if (currentWall != null && currentWall.gameObject == collision.gameObject)
+            Wall wall = CheckDirection(Vector2.right);
+            if (wall != null)
             {
-                //Debug.Log("Already on this wall, ignoring collision. OR, currentWall isn't null");
-                return;
+                wallNormal = Vector2.left;
+                return wall;
             }
-            if (!collision.gameObject.TryGetComponent<Wall>(out Wall thisWall))
-            {
-                //Debug.Log("Collided object isn't a wall, ignoring collision.");
-                return;
-            }
-            currentWall = thisWall;
-        }
 
-        protected Wall GetWall()
-        {
-            Physics2D.OverlapCircle(transform.position, 1f, wallFilter, nearbyWalls);
-            foreach(var obj in nearbyWalls)
+            wall = CheckDirection(Vector2.left);
+            if (wall != null)
             {
-                if (obj.gameObject.TryGetComponent<Wall>(out Wall wall))
-                    return wall;
+                wallNormal = Vector2.right;
+                return wall;
             }
+
             return null;
         }
 
-        protected virtual void OnCollisionExit2D(Collision2D collision)
+        Wall CheckDirection(Vector2 direction)
         {
-            if (currentWall != null && currentWall.gameObject != collision.gameObject)
-                return;
-            if (!collision.gameObject.TryGetComponent<Wall>(out Wall thisWall))
-                return;
-            currentWall = null;
-            wallState.ResetWallState();
+            RaycastHit2D hit = Physics2D.Raycast(transform.position, direction, wallCheckDistance);
+            if (hit.collider != null && hit.collider.TryGetComponent(out Wall wall))
+                return wall;
+            return null;
         }
 
         protected bool IsCorrectWallState(params WallStateComponent.WallStateType[] wallStateTypes)
         {
-            if (!wallStateTypes.Contains(wallState.WallState) && wallState.WallState != WallStateComponent.WallStateType.None)
-                return false;
-            return true;
+            return wallStateTypes.Contains(wallState.WallState);
         }
 
         protected virtual void ResetWallStamina()

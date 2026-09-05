@@ -69,6 +69,16 @@ namespace Systems.Gravity
         [Tooltip("How fast gravityDirection rotates toward a newly-set target direction, in degrees/sec. 0 = snap instantly.")]
         private float redirectTurnSpeed = 0f;
 
+        [SerializeField]
+        private bool isHovering = false;
+        public bool IsHovering => isHovering;
+
+        [SerializeField]
+        [Tooltip("The multiplier applied to gravity while stalling (should be less than fallMultiplier ")]
+        private float hoverMultiplier = 0.5f;
+        public float HoverMultiplier => hoverMultiplier;
+
+
         private Vector2 targetGravityDirection = Vector2.down;
 
         private Rigidbody2D objectRb;
@@ -147,9 +157,13 @@ namespace Systems.Gravity
             float gravityAxisSpeed = Vector2.Dot(velocity, down);
             float lateralSpeed = Vector2.Dot(velocity, lateral);
 
-            float multiplier = (jumpCut && gravityAxisSpeed < 0)
-                ? jumpCutMultiplier
-                : (gravityAxisSpeed > 0 ? fallMultiplier : riseMultiplier);
+            float multiplier;
+            if (jumpCut && gravityAxisSpeed < 0)
+                multiplier = jumpCutMultiplier;
+            else if (isHovering && gravityAxisSpeed < 0)
+                multiplier = hoverMultiplier;
+            else
+                multiplier = (gravityAxisSpeed > 0 ? fallMultiplier : riseMultiplier);
 
             if (Mathf.Abs(gravityAxisSpeed) < apexThreshold)
                 multiplier *= apexHangMultiplier;
@@ -215,6 +229,8 @@ namespace Systems.Gravity
 
         public void ResetGravityDirection(bool instant = true) => SetGravityDirection(Vector2.down, instant);
         #endregion
+
+        public void SetHovering(bool value) => isHovering = value;
 
         #region Editor Only Validation
 #if UNITY_EDITOR

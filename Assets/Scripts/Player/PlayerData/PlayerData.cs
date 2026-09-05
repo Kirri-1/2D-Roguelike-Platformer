@@ -4,6 +4,9 @@ using UnityEngine;
 using Newtonsoft.Json;
 using Player.Movement.Structs;
 using Player.Currency.Structs;
+using Environment.Floors;
+using DebugHelper.DebugListManagerN;
+
 namespace Player.Data
 {
     [System.Serializable]
@@ -27,14 +30,134 @@ namespace Player.Data
         bool doSaveBool = true;
         [SerializeField]
         bool resetToDefaults = false;
-        public void ResetAllCharges()
+
+        #region Reset Charges
+        public void ResetAllCharges(Floor floor = null, Floor.RechargeableAbilitiesEnum? rechargeableAbilities = Floor.RechargeableAbilitiesEnum.All)
         {
-            blinkData.blinkStruct.ResetCharges();
-            dashData.dashStruct.ResetCharges();
-            gravityData.gravityStruct.ResetCharges();
-            jumpData.jumpStruct.ResetCharges();
-            staminaData.staminaStruct.ResetCharges();
+            if(floor == null)
+            {
+                blinkData.blinkStruct.ResetCharges();
+                dashData.dashStruct.ResetCharges();
+                gravityData.gravityStruct.ResetCharges();
+                jumpData.jumpStruct.ResetCharges();
+                staminaData.staminaStruct.ResetCharges();
+                DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                {
+                    message = "Floor was null during charge reset. Expected if triggered by a non-floor source (e.g. springs); if not, check floor detection.",
+                    category = DebugListManager.DebugCategory.Warning,
+                    channelName = "Default",
+                    sourceComponent = this
+                });
+                return;
+            }
+
+            if (rechargeableAbilities == Floor.RechargeableAbilitiesEnum.All)
+            {
+                blinkData.blinkStruct.ResetCharges();
+                dashData.dashStruct.ResetCharges();
+                gravityData.gravityStruct.ResetCharges();
+                jumpData.jumpStruct.ResetCharges();
+                staminaData.staminaStruct.ResetCharges();
+                DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                {
+                    message = "Allowed abilities = Floor.RechargeableAbilitiesEnum.All",
+                    category = DebugListManager.DebugCategory.Info,
+                    channelName = "Default",
+                    sourceComponent = this
+                });
+                return;
+            }
+
+            DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+            {
+                message = "Allowed abilities != Floor.RechargeableAbilitiesEnum.All, but was mixed through the other available enums",
+                category = DebugListManager.DebugCategory.Info,
+                channelName = "Default",
+                sourceComponent = this
+            });
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Jump))
+                jumpData.jumpStruct.ResetCharges();
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Dash))
+                dashData.dashStruct.ResetCharges();
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Blink))
+                blinkData.blinkStruct.ResetCharges();
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Stamina))
+                staminaData.staminaStruct.ResetCharges();
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Gravity))
+                gravityData.gravityStruct.ResetCharges();
+
         }
+        #endregion
+
+        #region Recover Ability Charge
+        public void RecoverAllCharges(int amount, Floor floor, Floor.RechargeableAbilitiesEnum? allowedAbilities = Floor.RechargeableAbilitiesEnum.All)
+        {
+            if (allowedAbilities == Floor.RechargeableAbilitiesEnum.All)
+            {
+                blinkData.blinkStruct.RecoverCharge(amount);
+                dashData.dashStruct.RecoverCharge(amount);
+                gravityData.gravityStruct.RecoverCharge(amount);
+                jumpData.jumpStruct.RecoverCharge(amount);
+                staminaData.staminaStruct.RecoverCharge(amount);
+                return;
+            }
+
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Jump))
+                jumpData.jumpStruct.RecoverCharge(amount);
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Dash))
+                dashData.dashStruct.RecoverCharge(amount);
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Blink))
+                blinkData.blinkStruct.RecoverCharge(amount);
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Stamina))
+                staminaData.staminaStruct.RecoverCharge(amount);
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Gravity))
+                gravityData.gravityStruct.RecoverCharge(amount);
+
+        }
+#endregion
+
+        #region Consume Ability Charge
+        public void ConsumeAbilityCharge(int amount, Floor floor, Floor.RechargeableAbilitiesEnum? allowedAbilities = Floor.RechargeableAbilitiesEnum.All)
+        {
+            if (allowedAbilities == Floor.RechargeableAbilitiesEnum.All)
+            {
+                blinkData.blinkStruct.ConsumeCharge(amount);
+                dashData.dashStruct.ConsumeCharge(amount);
+                gravityData.gravityStruct.ConsumeCharge(amount);
+                jumpData.jumpStruct.ConsumeCharge(amount);
+                staminaData.staminaStruct.ConsumeCharge(amount);
+                return;
+            }
+
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Jump))
+                jumpData.jumpStruct.ConsumeCharge(amount);
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Dash))
+                dashData.dashStruct.ConsumeCharge(amount);
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Blink))
+                blinkData.blinkStruct.ConsumeCharge(amount);
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Stamina))
+                staminaData.staminaStruct.ConsumeCharge(amount);
+
+            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Gravity))
+                gravityData.gravityStruct.ConsumeCharge(amount);
+
+        }
+        #endregion
+
         private void Awake()
         {
             bool hasData = LoadPlayerData();

@@ -55,9 +55,8 @@ namespace Systems.Interactors.Platform
             if (getDistance.distance < 0.1f)
             {
                 if (oneWayTrip)
-                {
                     this.enabled = false;
-                }
+
                 currentPoint = (currentPoint + 1) % platformPoints.Count;
                 currentVelocity = Vector2.zero;
                 return;

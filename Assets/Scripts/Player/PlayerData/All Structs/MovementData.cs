@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using UnityEngine;
+using ProjectSystems.MathEnums;
 
 [System.Serializable]
 public struct MovementData

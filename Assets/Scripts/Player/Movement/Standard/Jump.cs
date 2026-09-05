@@ -1,10 +1,10 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using DebugN;
 using Player.Movement.SharedProperties;
 using Level.Rules;
 using Player.Movement.Core;
 using Player.Movement.Structs;
+using ProjectSystems.MathEnums;
 
 namespace Player.Movement.Standard
 {
@@ -40,8 +40,6 @@ namespace Player.Movement.Standard
 
             if (playerRb.linearVelocity.y <= 0 && gravity.JumpCut)
                 gravity.SetJumpCut(false);
-
-            ResetJump();
         }
 
         private void FixedUpdate()
@@ -76,23 +74,22 @@ namespace Player.Movement.Standard
 
         void JumpVoid(float jumpForce)
         {
-            // Removes Dash cancel flag to allow wave dashing. Jump intentionally interrupts dash
             cancelMovementEnums.RemoveCancelMovementType(CancelMovementEnums.CancelMovementType.Dash);
-
             float jumpVelocity = gravity.GravityStrength * gravity.TimeToJumpApex;
+
             Debug.Log($"calculated={jumpVelocity}, jumpForce cap={jumpForce}");
             jumpVelocity = Mathf.Min(jumpVelocity, jumpForce);
 
-            playerRb.linearVelocity = new Vector2(playerRb.linearVelocity.x, jumpVelocity);
+            Vector2 down = gravity.GravityDirection;
+            Vector2 lateral = new Vector2(-down.y, down.x);
+
+            Vector2 velocity = playerRb.linearVelocity;
+            float lateralSpeed = Vector2.Dot(velocity, lateral);
+
+            playerRb.linearVelocity = (lateral * lateralSpeed) + (down * -jumpVelocity);
 
             jumpRequested = false;
             playerData.jumpData.jumpStruct.ConsumeCharge();
-        }
-
-        void ResetJump()
-        {
-            if (groundCheck.isGrounded)
-                playerData.jumpData.jumpStruct.ResetCharges();
         }
         public void IncreaseJumpCharge(int amount = 1) => playerData.jumpData.jumpStruct.IncreaseCharge(amount);
         public void ModifyJumpForce(MathEnums.MathOperation modifier, float amount = 1f) => playerData.jumpData.ModifyJumpForce(amount, modifier);
