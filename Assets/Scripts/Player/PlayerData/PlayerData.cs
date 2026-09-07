@@ -1,21 +1,20 @@
-using System;
-using System.IO;
-using UnityEngine;
-using Newtonsoft.Json;
-using Player.Movement.Structs;
-using Player.Currency.Structs;
-using Environment.Floors;
 using DebugHelper.DebugListManagerN;
+using Environment.Data;
+using Player.Movement.Structs;
+using ProjectSystems.SaveSystems;
+using UnityEngine;
 
 namespace Player.Data
 {
     [System.Serializable]
-    public class PlayerData : MonoBehaviour
+    public class PlayerData : MonoBehaviour, IVersionedSaveData
     {
         public const int CurrentSaveVersion = 1;
+        private const string SaveFileName = "playerdata.json";
 
         [Header("Save Meta")]
         public int saveVersion = CurrentSaveVersion;
+        public int SaveVersion { get => saveVersion; set => saveVersion = value; }
 
         [Header("Movement Structs")]
         public BlinkData blinkData;
@@ -28,13 +27,15 @@ namespace Player.Data
         public CurrencyData currencyData;
         [SerializeField]
         bool doSaveBool = true;
+#if UNITY_EDITOR
         [SerializeField]
-        bool resetToDefaults = false;
+        bool resetSaveToDefaults = false;
+#endif
 
         #region Reset Charges
-        public void ResetAllCharges(Floor floor = null, Floor.RechargeableAbilitiesEnum? rechargeableAbilities = Floor.RechargeableAbilitiesEnum.All)
+        public void ResetAllCharges(EnvironmentData environmentdata = null, EnvironmentData.RechargeableAbilitiesEnum? rechargeableAbilities = EnvironmentData.RechargeableAbilitiesEnum.All)
         {
-            if(floor == null)
+            if (environmentdata == null)
             {
                 blinkData.blinkStruct.ResetCharges();
                 dashData.dashStruct.ResetCharges();
@@ -43,15 +44,15 @@ namespace Player.Data
                 staminaData.staminaStruct.ResetCharges();
                 DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
                 {
-                    message = "Floor was null during charge reset. Expected if triggered by a non-floor source (e.g. springs); if not, check floor detection.",
-                    category = DebugListManager.DebugCategory.Warning,
+                    message = "Environment Object was null during charge reset.",
+                    category = DebugListManager.DebugCategory.Error,
                     channelName = "Default",
                     sourceComponent = this
                 });
                 return;
             }
 
-            if (rechargeableAbilities == Floor.RechargeableAbilitiesEnum.All)
+            if (rechargeableAbilities == EnvironmentData.RechargeableAbilitiesEnum.All)
             {
                 blinkData.blinkStruct.ResetCharges();
                 dashData.dashStruct.ResetCharges();
@@ -60,7 +61,7 @@ namespace Player.Data
                 staminaData.staminaStruct.ResetCharges();
                 DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
                 {
-                    message = "Allowed abilities = Floor.RechargeableAbilitiesEnum.All",
+                    message = "Allowed abilities = EnviromentData.RechargeableAbilitiesEnum.All",
                     category = DebugListManager.DebugCategory.Info,
                     channelName = "Default",
                     sourceComponent = this
@@ -70,34 +71,33 @@ namespace Player.Data
 
             DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
             {
-                message = "Allowed abilities != Floor.RechargeableAbilitiesEnum.All, but was mixed through the other available enums",
+                message = "Allowed abilities != EnvironmentData.RechargeableAbilitiesEnum.All, but was mixed through the other available enums",
                 category = DebugListManager.DebugCategory.Info,
                 channelName = "Default",
                 sourceComponent = this
             });
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Jump))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Jump))
                 jumpData.jumpStruct.ResetCharges();
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Dash))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Dash))
                 dashData.dashStruct.ResetCharges();
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Blink))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Blink))
                 blinkData.blinkStruct.ResetCharges();
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Stamina))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Stamina))
                 staminaData.staminaStruct.ResetCharges();
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Gravity))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Gravity))
                 gravityData.gravityStruct.ResetCharges();
-
         }
         #endregion
 
         #region Recover Ability Charge
-        public void RecoverAllCharges(int amount, Floor floor, Floor.RechargeableAbilitiesEnum? allowedAbilities = Floor.RechargeableAbilitiesEnum.All)
+        public void RecoverAllCharges(int amount, EnvironmentData environmentdata, EnvironmentData.RechargeableAbilitiesEnum? allowedAbilities = EnvironmentData.RechargeableAbilitiesEnum.All)
         {
-            if (allowedAbilities == Floor.RechargeableAbilitiesEnum.All)
+            if (allowedAbilities == EnvironmentData.RechargeableAbilitiesEnum.All)
             {
                 blinkData.blinkStruct.RecoverCharge(amount);
                 dashData.dashStruct.RecoverCharge(amount);
@@ -107,29 +107,27 @@ namespace Player.Data
                 return;
             }
 
-
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Jump))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Jump))
                 jumpData.jumpStruct.RecoverCharge(amount);
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Dash))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Dash))
                 dashData.dashStruct.RecoverCharge(amount);
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Blink))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Blink))
                 blinkData.blinkStruct.RecoverCharge(amount);
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Stamina))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Stamina))
                 staminaData.staminaStruct.RecoverCharge(amount);
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Gravity))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Gravity))
                 gravityData.gravityStruct.RecoverCharge(amount);
-
         }
-#endregion
+        #endregion
 
         #region Consume Ability Charge
-        public void ConsumeAbilityCharge(int amount, Floor floor, Floor.RechargeableAbilitiesEnum? allowedAbilities = Floor.RechargeableAbilitiesEnum.All)
+        public void ConsumeAbilityCharge(int amount, EnvironmentData environmentdata, EnvironmentData.RechargeableAbilitiesEnum? allowedAbilities = EnvironmentData.RechargeableAbilitiesEnum.All)
         {
-            if (allowedAbilities == Floor.RechargeableAbilitiesEnum.All)
+            if (allowedAbilities == EnvironmentData.RechargeableAbilitiesEnum.All)
             {
                 blinkData.blinkStruct.ConsumeCharge(amount);
                 dashData.dashStruct.ConsumeCharge(amount);
@@ -139,29 +137,35 @@ namespace Player.Data
                 return;
             }
 
-
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Jump))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Jump))
                 jumpData.jumpStruct.ConsumeCharge(amount);
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Dash))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Dash))
                 dashData.dashStruct.ConsumeCharge(amount);
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Blink))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Blink))
                 blinkData.blinkStruct.ConsumeCharge(amount);
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Stamina))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Stamina))
                 staminaData.staminaStruct.ConsumeCharge(amount);
 
-            if (floor.HasFlags(Floor.RechargeableAbilitiesEnum.Gravity))
+            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Gravity))
                 gravityData.gravityStruct.ConsumeCharge(amount);
-
         }
         #endregion
 
         private void Awake()
         {
-            bool hasData = LoadPlayerData();
-            if (!hasData || resetToDefaults)
+            bool resetToDefault = false;
+#if UNITY_EDITOR
+            resetToDefault = resetSaveToDefaults;
+#endif
+            bool hasData = !resetToDefault && SaveSystem.Exists(SaveFileName);
+
+            if (hasData)
+                SaveSystem.PopulateFrom(SaveFileName, this);
+
+            if (!hasData)
             {
                 blinkData.SetDefaults();
                 dashData.SetDefaults();
@@ -171,7 +175,7 @@ namespace Player.Data
                 currencyData.SetDefaults();
                 staminaData.SetDefaults();
                 saveVersion = CurrentSaveVersion;
-                bool saveSuccess = SavePlayerData();
+                bool saveSuccess = SaveSystem.Save(SaveFileName, this);
                 if (saveSuccess)
                 {
                     Debug.Log("Player data initialized and saved successfully.");
@@ -181,75 +185,28 @@ namespace Player.Data
             {
                 MigrateSave();
             }
+
             if (doSaveBool)
-                SavePlayerData();
+                SaveSystem.Save(SaveFileName, this);
         }
 
         private void MigrateSave()
         {
-
             saveVersion = CurrentSaveVersion;
-            SavePlayerData();
+            SaveSystem.Save(SaveFileName, this);
             Debug.Log($"Player data migrated to save version {CurrentSaveVersion}.");
         }
 
-        public bool SavePlayerData()
-        {
-            try
-            {
-                var saveData = new
-                {
-                    saveVersion,
-                    blinkData,
-                    dashData,
-                    gravityData,
-                    jumpData,
-                    movementData,
-                    currencyData,
-                    staminaData
-                };
-                string jsonData = JsonConvert.SerializeObject(saveData, Formatting.Indented);
-                File.WriteAllText(SaveSystem.FilePath, jsonData);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError("Failed to save player data: " + ex.Message);
-                return false;
-            }
-        }
-
-        public bool LoadPlayerData()
-        {
-            try
-            {
-                if (File.Exists(SaveSystem.FilePath))
-                {
-                    string jsonData = File.ReadAllText(SaveSystem.FilePath);
-                    JsonConvert.PopulateObject(jsonData, this);
-                    return true;
-                }
-                else
-                {
-                    Debug.LogWarning("Player data file not found at: " + SaveSystem.FilePath);
-                    return false;
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError("Failed to load player data: " + ex.Message);
-                return false;//this will pretty much say if the load failed or succeeded in the future when it's written out
-            }
-        }
         public void SetPlayerData()
         { }
+
 #if UNITY_EDITOR
         public bool doSave = false;
         private void Update()
         {
             if (doSave)
             {
-                bool saveSuccess = SavePlayerData();
+                bool saveSuccess = SaveSystem.Save(SaveFileName, this);
                 if (saveSuccess)
                 {
                     Debug.Log("Player data saved successfully.");
@@ -258,9 +215,5 @@ namespace Player.Data
             }
         }
 #endif
-    }
-    public static class SaveSystem
-    {
-        public static string FilePath => Application.persistentDataPath + "/playerdata.json";
     }
 }

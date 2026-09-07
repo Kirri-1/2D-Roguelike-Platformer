@@ -22,6 +22,7 @@ public struct MovementData
     public void ModifyMovementSpeed(float amount, MathEnums.MathOperation modifier)
     {
         MathEnums.ApplyMathOperation(ref movementSpeed, amount, modifier);
+        movementSpeed = Mathf.Max(movementSpeed, 0f); // Ensure movementSpeed doesn't go below 0
     }
 
     public void Unlock() => isUnlocked = true;

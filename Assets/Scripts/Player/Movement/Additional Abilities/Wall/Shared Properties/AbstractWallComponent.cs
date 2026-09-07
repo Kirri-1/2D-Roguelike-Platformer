@@ -11,7 +11,6 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
     [RequireComponent(typeof(WallStateComponent))]
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(GravityComponent))]
-    [RequireComponent(typeof(EnvironmentObject))]
     public abstract class AbstractWallComponent : MonoBehaviour
     {
         protected PlayerData playerData;
@@ -23,7 +22,12 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
         protected GravityComponent gravity;
 
         [SerializeField]
-        protected float wallCheckDistance = 0.2f;
+        protected Collider2D physicsBox;
+        [SerializeField]
+        protected Collider2D hurtBox;
+
+        [SerializeField]
+        protected float wallCheckDistance = 0.7f;
 
         protected Vector2 wallNormal;
 
@@ -64,10 +68,23 @@ namespace Player.Movement.AdditionalAbilities.WallAbilities
 
         Wall CheckDirection(Vector2 direction)
         {
-            RaycastHit2D hit = Physics2D.Raycast(transform.position, direction, wallCheckDistance);
-            if (hit.collider != null && hit.collider.TryGetComponent(out Wall wall))
-                return wall;
-            return null;
+            RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, direction, wallCheckDistance);
+            Wall result = null;
+            foreach (var hit in hits)
+            {
+                if (hit.collider == null)
+                    continue;
+                if (hit.collider == physicsBox || hit.collider == hurtBox)
+                    continue;
+                if (hit.collider.TryGetComponent(out Wall wall))
+                {
+                    result = wall;
+                    break;
+                }
+            }
+            Color rayColor = result == null ? Color.red : Color.green;
+            Debug.DrawRay(transform.position, direction * wallCheckDistance, rayColor);
+            return result;
         }
 
         protected bool IsCorrectWallState(params WallStateComponent.WallStateType[] wallStateTypes)

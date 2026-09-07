@@ -1,42 +1,41 @@
+using DebugHelper.DebugListManagerN;
+using Environment.Data;
 using Player.Movement.Core;
 using System.Collections;
 using UnityEngine;
-using Environment.Floors;
-using DebugHelper.DebugListManagerN;
 
 public class DoRechargeAbilities : AbstractPlayerAbilities
 {
     private Coroutine activeRechargeRoutine;
-    private Floor activeRoutineFloor;
-    private Floor.FloorRechargeType? activeRoutineType;
+    private EnvironmentData activeRoutineEnvironment;
+    private EnvironmentData.EnvironmentRechargeType? activeRoutineType;
 
 
     private void Update()
     {
-        EvaluateFloorRecharge();
+        EvaluateEnvironmentRecharge();
     }
 
-    void EvaluateFloorRecharge()
+    void EvaluateEnvironmentRecharge()
     {
-        var (floor, rechargeType, rechargeableAbilities) = groundCheck.TryGetFloorAndType();
-
-        if (floor == null)
+        var (environmentdata, rechargeType, rechargeableAbilities) = groundCheck.TryGetEnvironmentAndType();
+        Debug.Log($"env={(environmentdata ? environmentdata.name : "null")}, type={rechargeType}, abilities={rechargeableAbilities}");
+        if (environmentdata == null)
         {
             StopActiveRoutine();
             DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
             {
-                message = "Floor was null!",
+                message = "EnvironmentObject was null!",
                 category = DebugListManager.DebugCategory.Error,
                 channelName = "Recharge Abilities",
                 sourceComponent = this
             });
             return;
         }
+        var environmentRechargeType = rechargeType ?? EnvironmentData.EnvironmentRechargeType.Normal;
+        var rechargeAbilities = rechargeableAbilities ?? EnvironmentData.RechargeableAbilitiesEnum.All;
 
-        var floorRechargeType = rechargeType ?? Floor.FloorRechargeType.Normal;
-        var rechargeAbilities = rechargeableAbilities ?? Floor.RechargeableAbilitiesEnum.All;
-
-        if (rechargeAbilities == Floor.RechargeableAbilitiesEnum.None)
+        if (rechargeAbilities == EnvironmentData.RechargeableAbilitiesEnum.None)
         {
             DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
             {
@@ -48,7 +47,7 @@ public class DoRechargeAbilities : AbstractPlayerAbilities
             return;
         }
 
-        if (floorRechargeType == Floor.FloorRechargeType.None)
+        if (environmentRechargeType == EnvironmentData.EnvironmentRechargeType.None)
         {
             DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
             {
@@ -60,25 +59,25 @@ public class DoRechargeAbilities : AbstractPlayerAbilities
             return;
         }
 
-        switch (floorRechargeType)
+        switch (environmentRechargeType)
         {
-            case Floor.FloorRechargeType.Normal:
+            case EnvironmentData.EnvironmentRechargeType.Normal:
                 StopActiveRoutine();
-                playerData.ResetAllCharges(floor);
+                playerData.ResetAllCharges(environmentdata);
                 break;
 
-            case Floor.FloorRechargeType.Recharge:
-            case Floor.FloorRechargeType.Drain:
-                if (activeRoutineFloor != floor || activeRoutineType != floorRechargeType)
+            case EnvironmentData.EnvironmentRechargeType.Recharge:
+            case EnvironmentData.EnvironmentRechargeType.Drain:
+                if (activeRoutineEnvironment != environmentdata || activeRoutineType != environmentRechargeType)
                 {
                     StopActiveRoutine();
-                    activeRoutineFloor = floor;
-                    activeRoutineType = floorRechargeType;
-                    activeRechargeRoutine = StartCoroutine(RechargeOverTime(floor, floorRechargeType, rechargeAbilities));
+                    activeRoutineEnvironment = environmentdata;
+                    activeRoutineType = environmentRechargeType;
+                    activeRechargeRoutine = StartCoroutine(RechargeOverTime(environmentdata, environmentRechargeType, rechargeAbilities));
                 }
                 break;
 
-            case Floor.FloorRechargeType.None:
+            case EnvironmentData.EnvironmentRechargeType.None:
             default:
                 StopActiveRoutine();
                 break;
@@ -97,42 +96,42 @@ public class DoRechargeAbilities : AbstractPlayerAbilities
             StopCoroutine(activeRechargeRoutine);
 
         activeRechargeRoutine = null;
-        activeRoutineFloor = null;
+        activeRoutineEnvironment = null;
         activeRoutineType = null;
     }
 
-    private IEnumerator RechargeOverTime(Floor floor, Floor.FloorRechargeType type, Floor.RechargeableAbilitiesEnum rechargeableAbilities)
+    private IEnumerator RechargeOverTime(EnvironmentData environmentdata, EnvironmentData.EnvironmentRechargeType type, EnvironmentData.RechargeableAbilitiesEnum rechargeableAbilities)
     {
-        bool recovering = type == Floor.FloorRechargeType.Recharge;
-        float interval = 1f / floor.FloorRechargeRate;
+        bool recovering = type == EnvironmentData.EnvironmentRechargeType.Recharge;
+        float interval = 1f / environmentdata.EnvironmentRechargeRate;
 
-        while (IsStillValid(floor, type, rechargeableAbilities))
+        while (IsStillValid(environmentdata, type, rechargeableAbilities))
         {
             yield return new WaitForSeconds(interval);
 
-            if (!IsStillValid(floor, type, rechargeableAbilities))
+            if (!IsStillValid(environmentdata, type, rechargeableAbilities))
                 yield break;
 
-            int amount = floor.FloorRechargeAmount;
+            int amount = environmentdata.EnvironmentRechargeAmount;
 
             if (recovering)
             {
-                playerData.RecoverAllCharges(amount, floor, rechargeableAbilities);
+                playerData.RecoverAllCharges(amount, environmentdata, rechargeableAbilities);
             }
             else
             {
-                playerData.ConsumeAbilityCharge(amount, floor, rechargeableAbilities);
+                playerData.ConsumeAbilityCharge(amount, environmentdata, rechargeableAbilities);
             }
         }
     }
 
-    private bool IsStillValid(Floor floor, Floor.FloorRechargeType type, Floor.RechargeableAbilitiesEnum rechargeableAbilities)
+    private bool IsStillValid(EnvironmentData environmentdata, EnvironmentData.EnvironmentRechargeType type, EnvironmentData.RechargeableAbilitiesEnum rechargeableAbilities)
     {
         bool isValid = false;
-        var (currentFloor, currentType, currentRechargeableAbilities) = groundCheck.TryGetFloorAndType();
-        var currentRechargeAbilities = currentRechargeableAbilities ?? Floor.RechargeableAbilitiesEnum.All;
-        var currentRechargeType = currentType ?? Floor.FloorRechargeType.Normal;
-        isValid =  currentFloor == floor && currentRechargeType == type && currentRechargeAbilities == rechargeableAbilities;
+        var (currentEnvironmentObject, currentType, currentRechargeableAbilities) = groundCheck.TryGetEnvironmentAndType();
+        var currentRechargeAbilities = currentRechargeableAbilities ?? EnvironmentData.RechargeableAbilitiesEnum.All;
+        var currentRechargeType = currentType ?? EnvironmentData.EnvironmentRechargeType.Normal;
+        isValid = currentEnvironmentObject == environmentdata && currentRechargeType == type && currentRechargeAbilities == rechargeableAbilities;
         return isValid;
     }
 }

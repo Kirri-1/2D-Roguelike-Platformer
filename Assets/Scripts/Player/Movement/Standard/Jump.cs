@@ -44,21 +44,22 @@ namespace Player.Movement.Standard
 
         private void FixedUpdate()
         {
+            if (!jumpRequested)
+                return;
+
             var levelData = LevelRulesScript.Instance.MovementStruct().jumpData;
 
             if (!CanJump(levelData))
                 return;
 
-            
+
             float jumpForce = Mathf.Min(playerData.jumpData.TotalJumpForce(), levelData.JumpForce);
-            JumpVoid(jumpForce);
+            HandleJump(jumpForce);
             jumpRequested = false;
         }
 
         bool CanJump(JumpData levelData)
         {
-            if (!jumpRequested)
-                return false;
             if (!playerData.jumpData.jumpStruct.CanUseAbility(levelData.jumpStruct.MaxCharges))
             {
                 jumpRequested = false;
@@ -72,13 +73,12 @@ namespace Player.Movement.Standard
             return true;
         }
 
-        void JumpVoid(float jumpForce)
+        void HandleJump(float jumpForce)
         {
             cancelMovementEnums.RemoveCancelMovementType(CancelMovementEnums.CancelMovementType.Dash);
-            float jumpVelocity = gravity.GravityStrength * gravity.TimeToJumpApex;
-
-            Debug.Log($"calculated={jumpVelocity}, jumpForce cap={jumpForce}");
-            jumpVelocity = Mathf.Min(jumpVelocity, jumpForce);
+            float jumpVelocity = Mathf.Sqrt(
+                (gravity.GravityStrength * gravity.TimeToJumpApex) * jumpForce
+            );
 
             Vector2 down = gravity.GravityDirection;
             Vector2 lateral = new Vector2(-down.y, down.x);
@@ -88,9 +88,9 @@ namespace Player.Movement.Standard
 
             playerRb.linearVelocity = (lateral * lateralSpeed) + (down * -jumpVelocity);
 
-            jumpRequested = false;
             playerData.jumpData.jumpStruct.ConsumeCharge();
         }
+
         public void IncreaseJumpCharge(int amount = 1) => playerData.jumpData.jumpStruct.IncreaseCharge(amount);
         public void ModifyJumpForce(MathEnums.MathOperation modifier, float amount = 1f) => playerData.jumpData.ModifyJumpForce(amount, modifier);
     }

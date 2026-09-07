@@ -1,6 +1,6 @@
 using DebugN;
 using UnityEngine;
-using Environment.Floors;
+using Environment.Data;
 
 namespace Player.Checks
 {
@@ -17,35 +17,56 @@ namespace Player.Checks
         public bool isGrounded => groundHit != null;
 
         public bool isRechargable =>
-            TryGetFloor(out var floor) &&
-            floor.RechargeType == Floor.FloorRechargeType.Recharge;
+            TryGetEnvironmentData(out var environmentdata) &&
+            environmentdata.RechargeType == EnvironmentData.EnvironmentRechargeType.Recharge;
 
         public bool isDrainingCharge =>
-            TryGetFloor(out var floor) &&
-            floor.RechargeType == Floor.FloorRechargeType.Drain;
+            TryGetEnvironmentData(out var environmentdata) &&
+            environmentdata.RechargeType == EnvironmentData.EnvironmentRechargeType.Drain;
 
-        public Floor.FloorCollisionType? CollisionType =>
-            TryGetFloor(out var floor) ? floor.CollisionType : null;
+        public EnvironmentData.EnvironmentCollisionType? CollisionType =>
+            TryGetEnvironmentData(out var environmentdata) ? environmentdata.CollisionType : null;
 
-        private void FixedUpdate() //will be called before movement abilities, via Script Execution Order
+        private void FixedUpdate()
         {
-            groundHit = Physics2D.OverlapCircle(groundCheck.position, checkRadius, groundMask);
+            var filter = new ContactFilter2D
+            {
+                useTriggers = true
+            };
+
+            Collider2D[] results = new Collider2D[4];
+
+            int count = Physics2D.OverlapCircle(
+                groundCheck.position,
+                checkRadius,
+                filter,
+                results
+            );
+            groundHit = null;
+            for(int i = 0; i < count; i++)
+            {
+                if (results[i].TryGetComponent(out EnvironmentData environmentdata))
+                {
+                    groundHit = results[i];
+                    break;
+                }
+            }
         }
 
-        private bool TryGetFloor(out Floor floor)
+        private bool TryGetEnvironmentData(out EnvironmentData environmentdata)
         {
-            floor = null;
+            environmentdata = null;
             if (groundHit == null)
                 return false;
-            return groundHit.TryGetComponent(out floor);
+            return groundHit.TryGetComponent(out environmentdata);
         }
 
-        public (Floor floor, Floor.FloorRechargeType? rechargeType, Floor.RechargeableAbilitiesEnum? rechargeableAbilities) TryGetFloorAndType()
+        public (EnvironmentData environmentdata, EnvironmentData.EnvironmentRechargeType? rechargeType, EnvironmentData.RechargeableAbilitiesEnum? rechargeableAbilities) TryGetEnvironmentAndType()
         {
-            if (!TryGetFloor(out Floor floor))
+            if (!TryGetEnvironmentData(out EnvironmentData environmentdata))
                 return (null, null, null);
 
-            return (floor, floor.RechargeType, floor.RechargeableAbilities);
+            return (environmentdata, environmentdata.RechargeType, environmentdata.RechargeableAbilities);
         }
 
         private void OnDrawGizmos()
@@ -59,12 +80,12 @@ namespace Player.Checks
 
         private Color GizmoColorFor(Collider2D hit)
         {
-            if (hit.TryGetComponent(out Floor floor))
+            if (hit.TryGetComponent(out EnvironmentData environmentdata))
             {
-                return floor.RechargeType switch
+                return environmentdata.RechargeType switch
                 {
-                    Floor.FloorRechargeType.Recharge => Color.blue,
-                    Floor.FloorRechargeType.Drain => Color.yellow,
+                    EnvironmentData.EnvironmentRechargeType.Recharge => Color.blue,
+                    EnvironmentData.EnvironmentRechargeType.Drain => Color.yellow,
                     _ => Color.green
                 };
             }

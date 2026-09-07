@@ -37,6 +37,10 @@ namespace Systems.Gravity
         private float terminalVelocity = 20f;
 
         [SerializeField]
+        [Tooltip("Maximum upward jump/boost speed.")]
+        private float upwardTerminalVelocity = 50f;
+
+        [SerializeField]
         [Tooltip("Whether gravity should be applied to the object.")]
         private bool doGravity = true;
         public bool DoGravity => doGravity;
@@ -169,7 +173,7 @@ namespace Systems.Gravity
                 multiplier *= apexHangMultiplier;
 
             gravityAxisSpeed += gravityStrength * multiplier * Time.fixedDeltaTime;
-            gravityAxisSpeed = Mathf.Clamp(gravityAxisSpeed, -terminalVelocity, terminalVelocity);
+            gravityAxisSpeed = Mathf.Clamp(gravityAxisSpeed, -upwardTerminalVelocity, terminalVelocity);
 
             objectRb.linearVelocity = (down * gravityAxisSpeed) + (lateral * lateralSpeed);
         }

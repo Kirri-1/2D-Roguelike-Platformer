@@ -11,20 +11,33 @@ namespace Player.Movement.Structs
         [JsonProperty("DashSpeed")]
         [SerializeField]
         float dashSpeed;
+        [JsonProperty("MaxDashSpeed")]
+        [SerializeField]
+        float maxDashSpeed; // Maximum limit for dash speed
         [JsonIgnore]
         public float DashSpeed => dashSpeed;
+        [JsonIgnore]
+        public float MaxDashSpeed => maxDashSpeed;
+
+
         [JsonProperty("DashDuration")]
         [SerializeField]
         float dashDuration;
+        [JsonProperty("MaxDashDuration")]
+        [SerializeField]
+        float maxDashDuration; // Maximum limit for dash duration
         [JsonIgnore]
         public float DashDuration => dashDuration;
+        [JsonIgnore]
+        public float MaxDashDuration => maxDashDuration;
 
         public StatBuffs dashSpeedBuff;
         public StatBuffs dashDurationBuff;
 
-        public void ModifySpeed(float amount)
+        public void ModifySpeed(float amount, MathEnums.MathOperation modifier)
         {
-            dashSpeed += amount;
+            MathEnums.ApplyMathOperation(ref dashSpeed, amount, modifier);
+            dashSpeed = Mathf.Clamp(dashSpeed, 0f, maxDashSpeed); // Ensure dashSpeed doesn't go below 0 or above maxDashSpeed
         }
 
         public void IncreaseCharge(int amount)
@@ -32,9 +45,10 @@ namespace Player.Movement.Structs
             dashStruct.IncreaseCharge(amount);
         }
 
-        public void ModifyDuration(float amount)
+        public void ModifyDuration(float amount, MathEnums.MathOperation modifier)
         {
-            dashDuration += amount;
+            MathEnums.ApplyMathOperation(ref dashDuration, amount, modifier);
+            dashDuration = Mathf.Clamp(dashDuration, 0f, maxDashDuration); // Ensure dashDuration doesn't go below 0 or above maxDashDuration
         }
 
         public void Unlock() => dashStruct.Unlock();
@@ -43,7 +57,9 @@ namespace Player.Movement.Structs
         {
             dashSpeed = 20f;
             dashDuration = 0.2f;
-            dashStruct.SetDefaults(1);
+            maxDashSpeed = 100f;
+            maxDashDuration =10f;
+            dashStruct.SetDefaults(1, 50);
         }
 
         public float TotalSpeed(MathEnums.MathOperation modifier = MathEnums.MathOperation.Add)

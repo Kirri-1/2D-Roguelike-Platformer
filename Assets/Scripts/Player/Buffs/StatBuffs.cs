@@ -61,6 +61,8 @@ public struct StatBuffs
                 });
                 break;
         }
+        permFlat = Mathf.Clamp(permFlat, 0f, 999999f);
+        permPercent = Mathf.Clamp(permPercent, 0f, 999999f);
     }
 
     public void ModifyTempBuff(float amount, BuffValueType type, MathEnums.MathOperation operation)
@@ -83,6 +85,8 @@ public struct StatBuffs
                 });
                 break;
         }
+        tempFlat = Mathf.Clamp(tempFlat, 0f, 999999f);
+        tempPercent = Mathf.Clamp(tempPercent, 0f, 999999f);
     }
 
     public void ResetPermBuffs()

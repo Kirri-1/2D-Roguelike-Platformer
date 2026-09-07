@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using Systems.Gravity;
+using Player.Movement.SharedProperties;
 
 namespace Environment.Interactors.Springs
 {
@@ -34,11 +35,16 @@ namespace Environment.Interactors.Springs
                 return;
             if (launchSpeed <= 0)
                 return;
+            var getObject = collision.gameObject;
+
+            if (getObject.TryGetComponent(out Player.Data.PlayerData playerData) && getObject.TryGetComponent(out CancelMovementEnums cancelMovementEnums))
+            {
+                cancelMovementEnums.ResetCancelMovement();
+                rb.linearVelocity = Vector2.zero;
+                //playerData.ResetAllCharges();
+            }
 
             rb.linearVelocity = forceDirection.normalized * launchSpeed;
-
-            if (collision.gameObject.TryGetComponent(out Player.Data.PlayerData playerData))
-                playerData.ResetAllCharges();
 
             if (gravityFreeDuration > 0f)
                 StartCoroutine(SuspendGravity(gravity, gravityFreeDuration));

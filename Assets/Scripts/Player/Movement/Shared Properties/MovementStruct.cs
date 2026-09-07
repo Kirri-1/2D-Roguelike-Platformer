@@ -13,6 +13,13 @@ namespace Player.Movement.Structs
         int maxCharges;
         [JsonIgnore]
         public int MaxCharges => maxCharges;
+
+        [JsonProperty("TrueMaxCharges")]
+        [SerializeField]
+        int trueMaxCharges;
+        [JsonIgnore]
+        public int TrueMaxCharges => trueMaxCharges;
+
         [JsonProperty("CurrentCharge")]
         [SerializeField]
         int currentCharge;
@@ -36,7 +43,8 @@ namespace Player.Movement.Structs
 
         public void IncreaseCharge(int amount = 1)
         {
-            maxCharges += amount;
+            amount = Mathf.Max(amount, 0);
+            maxCharges = Mathf.Min(trueMaxCharges, maxCharges + amount);
         }
 
         public void RecoverCharge(int amount = 1)
@@ -49,10 +57,11 @@ namespace Player.Movement.Structs
         public void Unlock() => isUnlocked = true;
         public void Lock() => isUnlocked = false;
 
-        public void SetDefaults(int defaultCharges, bool unlock = false)
+        public void SetDefaults(int defaultCharges, int _trueMaxCharges, bool unlock = false)
         {
             maxCharges = defaultCharges;
             currentCharge = 0;
+            trueMaxCharges = _trueMaxCharges;
             isUnlocked = unlock;
         }
 

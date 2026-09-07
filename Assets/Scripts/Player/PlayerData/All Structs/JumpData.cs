@@ -12,14 +12,20 @@ namespace Player.Movement.Structs
         [JsonProperty("JumpForce")]
         [SerializeField]
         float jumpForce;
+        [JsonProperty("MaxJumpForce")]
+        [SerializeField]
+        float maxJumpForce; // Maximum limit for jump force
         [JsonIgnore]
         public float JumpForce => jumpForce;
+        [JsonIgnore]
+        public float MaxJumpForce => maxJumpForce;
 
         public StatBuffs jumpForceBuff;
 
         public void ModifyJumpForce(float amount, MathEnums.MathOperation modifier)
         {
             MathEnums.ApplyMathOperation(ref jumpForce, amount, modifier);
+            jumpForce= Mathf.Clamp(jumpForce, 0f, maxJumpForce); // Ensure jumpForce doesn't go below 0 or above maxJumpForce
         }
 
         public void IncreaseCharge(int amount)
@@ -31,7 +37,8 @@ namespace Player.Movement.Structs
         public void SetDefaults()
         {
             jumpForce = 20f;
-            jumpStruct.SetDefaults(1, true);
+            maxJumpForce = 100f;
+            jumpStruct.SetDefaults(1, 50, true);
         }
 
         public float TotalJumpForce(MathEnums.MathOperation modifier = MathEnums.MathOperation.Add)

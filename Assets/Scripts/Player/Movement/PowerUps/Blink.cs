@@ -161,7 +161,7 @@ namespace Player.PowerUps
                     case BlinkBlocker.BlockType.None:
                         continue;
 
-                    case BlinkBlocker.BlockType.TrueBlock:
+                    case BlinkBlocker.BlockType.HardBlock:
                         if (blinkHits[i].distance < shortestDistance)
                         {
                             shortestDistance = blinkHits[i].distance;
@@ -172,7 +172,7 @@ namespace Player.PowerUps
                             Debug.Log("Hard BlinkBlocker hit", blinkHits[i].collider.gameObject);
                         continue;
 
-                    case BlinkBlocker.BlockType.EnvironmentBlock:
+                    case BlinkBlocker.BlockType.SoftBlock:
                         if (blinkHits[i].distance < shortestDistance)
                         {
                             shortestDistance = blinkHits[i].distance;

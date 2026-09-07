@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Player.Movement.Core;
 using Systems.Gravity;
+using ProjectSystems.MathEnums;
 
 namespace Player.Movement.DashN
 {
@@ -111,7 +112,7 @@ namespace Player.Movement.DashN
         }
 
         public void IncreaseDashCharge(int amount = 1) => playerData.dashData.dashStruct.IncreaseCharge(amount);
-        public void IncreaseDashDuration(float amount = 0.5f) => playerData.dashData.ModifyDuration(amount);
-        public void IncreaseDashSpeed(float amount = 1f) => playerData.dashData.ModifySpeed(amount);
+        public void IncreaseDashDuration(float amount = 0.5f) => playerData.dashData.ModifyDuration(amount, MathEnums.MathOperation.Add);
+        public void IncreaseDashSpeed(float amount = 1f) => playerData.dashData.ModifySpeed(amount, MathEnums.MathOperation.Add);
     }
 }

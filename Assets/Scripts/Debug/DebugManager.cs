@@ -50,6 +50,8 @@ namespace DebugHelper.DebugListManagerN
 
         bool IsChannelInList(string channelName)
         {
+            if (debugSet == null)
+                return false;
             return debugSet.Contains(channelName);
         }
 

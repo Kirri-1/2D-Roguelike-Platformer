@@ -50,7 +50,7 @@ namespace Player.Movement.Structs
 
         public void SetDefaults()
         {
-            staminaStruct.SetDefaults(100, true);
+            staminaStruct.SetDefaults(100,  1000, true);
         }
     }
 }

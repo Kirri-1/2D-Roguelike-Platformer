@@ -27,7 +27,7 @@ namespace Systems.Interactors.Platform
 
         private readonly RaycastHit2D[] hitBuffer = new RaycastHit2D[16];
         private ContactFilter2D contactFilter;
-
+        private 
         void Awake()
         {
             platformCollider = GetComponent<BoxCollider2D>();
