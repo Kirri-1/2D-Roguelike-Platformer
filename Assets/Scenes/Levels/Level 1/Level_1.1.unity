@@ -182,6 +182,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Environment.Glitchy.GlitchyEnvironments
   startGlitched: 0
+  timeBetweenGlitchOscillation: 4
   glitchColor: {r: 0.4433962, g: 0, b: 0, a: 1}
   normalColor: {r: 0.5450981, g: 0, b: 0.5450981, a: 1}
 --- !u!61 &29272210
@@ -298,7 +299,7 @@ Transform:
   m_GameObject: {fileID: 29272208}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -5.29631, y: -18.66, z: 0}
+  m_LocalPosition: {x: -5.29631, y: -6.3, z: 0}
   m_LocalScale: {x: 1, y: 11.8904, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2873,7 +2874,7 @@ Transform:
   m_GameObject: {fileID: 864731238}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -17.7, y: -8.92, z: 0}
+  m_LocalPosition: {x: -19.3, y: -8.92, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4920,7 +4921,7 @@ Transform:
   m_GameObject: {fileID: 1673921359}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.6, y: -13.92, z: 0}
+  m_LocalPosition: {x: -10, y: -17.9, z: 0}
   m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -5437,7 +5438,7 @@ Transform:
   m_GameObject: {fileID: 1792632669}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: 0.30705896, w: 0.9516905}
-  m_LocalPosition: {x: -19.5, y: 10, z: 0}
+  m_LocalPosition: {x: -19.5, y: 4.9, z: 0}
   m_LocalScale: {x: 7.110401, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5860,7 +5861,7 @@ Transform:
   m_GameObject: {fileID: 2004901596}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: -5.2, y: -26.9, z: 0.16}
+  m_LocalPosition: {x: -5.2, y: -19.8, z: 0.16}
   m_LocalScale: {x: 3.5362, y: 49.183697, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
