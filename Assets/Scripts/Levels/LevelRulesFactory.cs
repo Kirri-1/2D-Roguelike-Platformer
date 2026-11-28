@@ -1,5 +1,3 @@
-using static Level.Rules.LevelRulesData;
-
 namespace Level.Rules
 {
     public static class LevelRulesFactory
