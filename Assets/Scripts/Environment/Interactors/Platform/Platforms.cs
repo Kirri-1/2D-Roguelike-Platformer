@@ -1,10 +1,19 @@
-using UnityEngine;
+using Alchemy.Serialization;
+using System;
 using System.Collections.Generic;
+using Unity.VisualScripting;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Systems.Interactors.Platform
 {
-    public class Platforms : MonoBehaviour
+    [AlchemySerialize]
+    public partial class Platforms : MonoBehaviour //Platforms can now work in any direction, and be combined with "One Way Platforms" effectively!
     {
+        [AlchemySerializeField, NonSerialized]
+        private HashSet<Transform> alchemyTest = new(); //this is to show how to use Alchemy to serialize things
+
+
         [SerializeField] private List<Transform> platformPoints = new();
         public List<Transform> PlatformPoints => platformPoints;
 
@@ -14,6 +23,9 @@ namespace Systems.Interactors.Platform
         [SerializeField] private float baseSpeed = 4f;
 
         [SerializeField] private float rideDetectionDistance = 0.1f;
+        [SerializeField]
+        private float raySizeY;
+
 
         private int currentPoint = 0;
         public bool oneWayTrip = false;
@@ -25,15 +37,22 @@ namespace Systems.Interactors.Platform
         private readonly HashSet<Rigidbody2D> currentRiders = new();
         private readonly HashSet<Rigidbody2D> previousRiders = new();
 
+
         private readonly RaycastHit2D[] hitBuffer = new RaycastHit2D[16];
-        private ContactFilter2D contactFilter;
-        private 
+
+        private enum RayDirection
+        {
+            Up,
+            Left,
+            Right,
+            Down
+        }
+        [SerializeField]
+        private RayDirection rayDirection = RayDirection.Up;
+
         void Awake()
         {
             platformCollider = GetComponent<BoxCollider2D>();
-            contactFilter = new ContactFilter2D();
-            contactFilter.useTriggers = false;
-            contactFilter.useLayerMask = false; 
         }
 
         void FixedUpdate()
@@ -85,11 +104,22 @@ namespace Systems.Interactors.Platform
             Bounds bounds = platformCollider.bounds;
             Vector2 origin = bounds.center;
             origin.y = bounds.max.y;
-            Vector2 size = new Vector2(bounds.size.x, 0.05f);
+            Vector2 size = new Vector2(bounds.size.x, raySizeY);
+            Vector2 direction = GetRayDirection();
 
-            int count = Physics2D.BoxCast(origin, size, 0f, Vector2.up, contactFilter, hitBuffer, rideDetectionDistance);
+            int hitCount = Cast2D.BoxCast(new BoxCastData
+            {
+                angle = 0f,
+                size = size,
+                contactFilter = ContactFilter2D.noFilter,
+                direction = direction,
+                origin = origin,
+                distance = rideDetectionDistance,
+            }, hitBuffer);
 
-            for (int i = 0; i < count; i++)
+            Debug.DrawRay(origin, direction, Color.red);
+
+            for (int i = 0; i < hitCount; i++)
             {
                 var hit = hitBuffer[i];
                 if (hit.rigidbody == null) continue;
@@ -101,6 +131,27 @@ namespace Systems.Interactors.Platform
             }
         }
 
+
+        Vector2 GetRayDirection()
+        {
+            switch (rayDirection)
+            {
+                case RayDirection.Up:
+                    return Vector2.up;
+
+                case RayDirection.Down:
+                    return Vector2.down;
+
+                case RayDirection.Left:
+                    return Vector2.left;
+
+                case RayDirection.Right:
+                    return Vector2.right;
+
+                default:
+                    return Vector2.up;
+            }
+        }
         private void CarryRiders()
         {
             if (currentRiders.Count == 0)

@@ -27,7 +27,10 @@ namespace Level.Checkpoints
             if (!collision.TryGetComponent(out PlayerData playerData))
                 return;
             respawnOwner.SetRespawnPoint(transform);
-            playerData?.currencyData.AddCurrency(checkpointCurrency);
+            if(collision.TryGetComponent(out PlayerCurrency playerCurrency))
+            {
+                playerCurrency.AddCurrency(checkpointCurrency);
+            }
             wasTriggered = true;
             gameObject.SetActive(false);
         }

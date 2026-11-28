@@ -1,6 +1,9 @@
 using UnityEngine;
 using System.Collections.Generic;
 using Singleton.SingletonN;
+using UnityEngine.InputSystem;
+using TMPro;
+using System.Collections;
 
 namespace DebugHelper.DebugListManagerN
 {
@@ -12,6 +15,9 @@ namespace DebugHelper.DebugListManagerN
         private const string channelColor = "<color=cyan>";
         private const string endColor = "</color>";
         private const string componentColor = "<color=magenta>";
+
+        [SerializeField]
+        TextMeshProUGUI textMeshPro;
         public enum DebugCategory
         {
             Info,
@@ -25,6 +31,7 @@ namespace DebugHelper.DebugListManagerN
             base.Awake();
             MakeSureDefaultExists();
             debugSet = new HashSet<string>(debugList);
+            StartCoroutine(FPSDebug());
         }
 
         void MakeSureDefaultExists()
@@ -73,7 +80,7 @@ namespace DebugHelper.DebugListManagerN
 
             if (!IsChannelInList(debugMessage.channelName))
             {
-                if(shownNonExistingChannels)
+                if (shownNonExistingChannels)
                     Debug.LogWarning($"Channel '{debugMessage.channelName}' does not exist in the debug list. Please add it using AddChannel method, or in the Inspector.");
                 return;
             }
@@ -82,30 +89,51 @@ namespace DebugHelper.DebugListManagerN
 
             string formattedChannelMessage = $"Component: {componentColor}{componentName}{endColor}. {channelColor}[Channel: {debugMessage.channelName}]. {endColor}";
 
+            bool gameObjectNull = IsGameObjectNull(debugMessage);
+
             switch (debugMessage.category)
             {
                 case DebugCategory.Info:
-                    Debug.Log($"{formattedChannelMessage}. <color=silver>Message: {debugMessage.message}</color>");
+                    if (gameObjectNull)
+                        Debug.Log($"{formattedChannelMessage}. <color=silver>Message: {debugMessage.message}</color>");
+                    else
+                        Debug.Log($"{formattedChannelMessage}. <color=silver>Message: {debugMessage.message}</color>", debugMessage.gameObject);
                     break;
 
                 case DebugCategory.Warning:
-                    Debug.LogWarning($"{formattedChannelMessage}. <color=yellow>Message: {debugMessage.message}</color>");
+                    if (gameObjectNull)
+                        Debug.LogWarning($"{formattedChannelMessage}. <color=yellow>Message: {debugMessage.message}</color>");
+                    else
+                        Debug.LogWarning($"{formattedChannelMessage}. <color=yellow>Message: {debugMessage.message}</color>", debugMessage.gameObject);
                     break;
 
                 case DebugCategory.Error:
-                    Debug.LogError($"{formattedChannelMessage}. <color=#FF6666>Message: {debugMessage.message}</color>");
+                    if (gameObjectNull)
+                        Debug.LogError($"{formattedChannelMessage}. <color=#FF6666>Message: {debugMessage.message}</color>");
+                    else
+                        Debug.LogError($"{formattedChannelMessage}. <color=#FF6666>Message: {debugMessage.message}</color>", debugMessage.gameObject);
                     break;
 
                 case DebugCategory.Assert:
-                    Debug.Assert(false, $"{formattedChannelMessage}. <color=red>Message: {debugMessage.message}</color>");
+                    if (gameObjectNull)
+                        Debug.Assert(false, $"{formattedChannelMessage}. <color=red>Message: {debugMessage.message}</color>");
+                    else
+                        Debug.Assert(false, $"{formattedChannelMessage}. <color=red>Message: {debugMessage.message}</color>", debugMessage.gameObject);
                     break;
             }
 #endif
         }
 
+#if UNITY_EDITOR
+        private bool IsGameObjectNull(DebugMessageStruct debugMessage)
+        {
+            return debugMessage.gameObject == null;
+        }
+#endif
+
         private void OnValidate()
         {
-            if(!debugList.Contains("Default"))
+            if (!debugList.Contains("Default"))
             {
                 debugList.Add("Default");
                 Debug.Log("Cannot remove Default channel from DebugListManager. It has been re-added.");
@@ -125,7 +153,23 @@ namespace DebugHelper.DebugListManagerN
             name = scriptName.GetType().Name;
             return name;
 #endif
-            return string.Empty;
+            //return string.Empty;
+        }
+
+        private float deltaTime = 0.0f;
+        IEnumerator FPSDebug() //I wanted to see the fps, but the spawn in console was too much, so I made this. it now updates every second, enough time to let me see the fps before it quickly switches
+        {
+            while (true)
+            {
+                if (textMeshPro == null)
+                    yield break;
+
+                yield return new WaitForSeconds(1f);
+                deltaTime += (Time.unscaledDeltaTime - deltaTime) * 0.1f;
+
+                float fps = 1.0f / deltaTime;
+                textMeshPro.text = $"FPS:{Mathf.Ceil(fps)}";
+            }
         }
     }
 
@@ -135,12 +179,14 @@ namespace DebugHelper.DebugListManagerN
         public string channelName;
         public DebugListManager.DebugCategory category;
         public Component sourceComponent;
-        public DebugMessageStruct(Component sourceComponent, string message, string channelName, DebugListManager.DebugCategory category)
+        public GameObject gameObject;
+        public DebugMessageStruct(Component sourceComponent, string message, string channelName, DebugListManager.DebugCategory category, GameObject gameObject)
         {
             this.sourceComponent = sourceComponent;
             this.message = message;
             this.channelName = channelName;
             this.category = category;
+            this.gameObject = gameObject;
         }
     }
 }

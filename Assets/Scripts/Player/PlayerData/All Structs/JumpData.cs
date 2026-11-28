@@ -24,13 +24,13 @@ namespace Player.Movement.Structs
 
         public void ModifyJumpForce(float amount, MathEnums.MathOperation modifier)
         {
-            MathEnums.ApplyMathOperation(ref jumpForce, amount, modifier);
+            MathEnums.ApplyMathOperation(ref jumpForce, amount, modifier, true, MaxJumpForce);
             jumpForce= Mathf.Clamp(jumpForce, 0f, maxJumpForce); // Ensure jumpForce doesn't go below 0 or above maxJumpForce
         }
 
-        public void IncreaseCharge(int amount)
+        public void IncreaseMaxJumpCharge(int amount)
         {
-            jumpStruct.IncreaseCharge(amount);
+            jumpStruct.IncreaseMaxCharge(amount);
         }
         public void Unlock() => jumpStruct.Unlock();
 

@@ -40,7 +40,7 @@ namespace Environment.Data
             None,
             Normal,
             Recharge,
-            Drain //potentially won't be used
+            Drain
         }
         [SerializeField]
         [Tooltip("The type of recharge this environment object provides. Normal means instant recharge")]

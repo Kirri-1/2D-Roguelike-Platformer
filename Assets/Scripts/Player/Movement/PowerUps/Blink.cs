@@ -1,14 +1,12 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using DebugN;
 using Player.Movement.SharedProperties;
 using Player.PowerUps.Blockers;
 using Level.Rules;
 using Player.Movement.Core;
 using ProjectSystems.MathEnums;
-
-//TO DO: Separate Raycasting and collision detection from the blink logic, so that it can be used in other abilities as well.
+using DebugHelper.DebugListManagerN;
 
 namespace Player.PowerUps
 {
@@ -29,11 +27,14 @@ namespace Player.PowerUps
         CancelMovementEnums.CancelMovementType blinkDisabler =
             CancelMovementEnums.CancelMovementType.Jump |
             CancelMovementEnums.CancelMovementType.Dash |
-            CancelMovementEnums.CancelMovementType.Attack |
-            CancelMovementEnums.CancelMovementType.Stun |
-            CancelMovementEnums.CancelMovementType.Knockback |
             CancelMovementEnums.CancelMovementType.Blink |
             CancelMovementEnums.CancelMovementType.Cutscene;
+
+        [SerializeField]
+        string achievementName = "Blink and you'll miss it!";
+        [SerializeField]
+        string achievementDescription = "Use Blink for the first time!";
+
         protected override void Awake()
         {
             base.Awake();
@@ -41,6 +42,7 @@ namespace Player.PowerUps
             blinkAction = inputManager.PlayerInput.Player.Blink;
             moveAction = inputManager.PlayerInput.Player.Movement;
             blinkFilter.useTriggers = true;
+            achievements.AddAchievements(achievementName, achievementDescription, false);
         }
 
         void Update()
@@ -89,8 +91,14 @@ namespace Player.PowerUps
 
         void BlinkVoid(float blinkDistance)
         {
-            if (DebugMode.DebugModeActive)
-                Debug.Log("Blink attempted");
+            DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+            {
+                message = "Blink attempted",
+                category = DebugListManager.DebugCategory.Info,
+                channelName = "Blink",
+                sourceComponent = this,
+                gameObject = null
+            });
 
             cancelMovementEnums.AddCancelMovementType(CancelMovementEnums.CancelMovementType.Blink);
 
@@ -109,6 +117,7 @@ namespace Player.PowerUps
             ApplyBlink(moveDirection, result.TravelDistance);
             StartBlinkCooldown();
             playerData.blinkData.blinkStruct.ConsumeCharge();
+            achievements.UnlockAchievement(achievementName);
         }
 
         IEnumerator BlinkCoroutine()
@@ -125,7 +134,7 @@ namespace Player.PowerUps
             return moveInput;
         }
 
-        public void IncreaseBlinkCount(int amount = 1) => playerData.blinkData.blinkStruct.IncreaseCharge(amount);
+        public void IncreaseMaxBlinkCharge(int amount = 1) => playerData.blinkData.blinkStruct.IncreaseMaxCharge(amount);
         public void ModifyBlinkDistance(MathEnums.MathOperation modifier, float amount = 1f) => playerData.blinkData.ModifyDistance(amount, modifier);
 
 
@@ -168,8 +177,14 @@ namespace Player.PowerUps
                             foundHard = true;
                             foundSoft = false;
                         }
-                        if (DebugMode.DebugModeActive)
-                            Debug.Log("Hard BlinkBlocker hit", blinkHits[i].collider.gameObject);
+                        DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                        {
+                            message = $"Hard BlinkBlocker hit: {blinkHits[i].collider.gameObject.name}",
+                            category = DebugListManager.DebugCategory.Info,
+                            channelName = "Blink",
+                            sourceComponent = this,
+                            gameObject = blinkHits[i].collider.gameObject
+                        });
                         continue;
 
                     case BlinkBlocker.BlockType.SoftBlock:
@@ -178,8 +193,14 @@ namespace Player.PowerUps
                             shortestDistance = blinkHits[i].distance;
                             foundSoft = true;
                         }
-                        if (DebugMode.DebugModeActive)
-                            Debug.Log("Environment BlinkBlocker hit (stop, don't cancel)", blinkHits[i].collider.gameObject);
+                        DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                        {
+                            message = $"Soft BlinkBlocker hit (stop at object, don't cancel): {blinkHits[i].collider.gameObject.name}",
+                            category = DebugListManager.DebugCategory.Info,
+                            channelName = "Blink",
+                            sourceComponent = this,
+                            gameObject = blinkHits[i].collider.gameObject
+                        });
                         continue;
                 }
             }
@@ -196,8 +217,14 @@ namespace Player.PowerUps
             {
                 if (hitInfo.Distance < playerData.blinkData.BlinkDistanceCheck)
                 {
-                    if (DebugMode.DebugModeActive)
-                        Debug.Log("Blink cancelled due to short distance");
+                    DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                    {
+                        message = $"Blink cancelled due to short distance",
+                        category = DebugListManager.DebugCategory.Info,
+                        channelName = "Blink",
+                        sourceComponent = this,
+                        gameObject = null
+                    });
                     return new BlinkCastResult { Cancelled = true };
                 }
                 return new BlinkCastResult { Cancelled = false, TravelDistance = hitInfo.Distance };
@@ -211,8 +238,14 @@ namespace Player.PowerUps
             playerRb.position = (Vector2)transform.position + moveDirection * travelDistance;
             playerRb.linearVelocity = Vector2.zero;
 
-            if (DebugMode.DebugModeActive)
-                Debug.Log("Blinked in direction: " + moveDirection);
+            DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+            {
+                message = $"Blinked in direction: {moveDirection}",
+                category = DebugListManager.DebugCategory.Info,
+                channelName = "Blink",
+                sourceComponent = this,
+                gameObject = null
+            });
         }
 
         void StartBlinkCooldown()

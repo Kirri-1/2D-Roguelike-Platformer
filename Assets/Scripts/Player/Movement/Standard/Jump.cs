@@ -14,10 +14,8 @@ namespace Player.Movement.Standard
 
         public bool jumpRequested = false;
 
+        //doesn't include dash nor blink, as it can be used to escape bad positioning without compromising the blink's lockout on movement
         CancelMovementEnums.CancelMovementType jumpDisabler =
-            CancelMovementEnums.CancelMovementType.Attack |
-            CancelMovementEnums.CancelMovementType.Stun |
-            CancelMovementEnums.CancelMovementType.Knockback |
             CancelMovementEnums.CancelMovementType.Jump |
             CancelMovementEnums.CancelMovementType.Cutscene;
 
@@ -91,7 +89,7 @@ namespace Player.Movement.Standard
             playerData.jumpData.jumpStruct.ConsumeCharge();
         }
 
-        public void IncreaseJumpCharge(int amount = 1) => playerData.jumpData.jumpStruct.IncreaseCharge(amount);
+        public void IncreaseMaxJumpCharge(int amount = 1) => playerData.jumpData.jumpStruct.IncreaseMaxCharge(amount);
         public void ModifyJumpForce(MathEnums.MathOperation modifier, float amount = 1f) => playerData.jumpData.ModifyJumpForce(amount, modifier);
     }
 }

@@ -4,20 +4,19 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Player.Movement.Core;
 using ProjectSystems.MathEnums;
+using Systems.Gravity;
 
 namespace Player.Movement.Standard
-{    
+{
     public class Movement : AbstractPlayerAbilities
     {
         InputAction moveAction;
         [SerializeField] float deceleration = 50f;
+        [SerializeField] GravityComponent gravityComponent;
 
         CancelMovementEnums.CancelMovementType movementDisabler =
             CancelMovementEnums.CancelMovementType.Jump |
             CancelMovementEnums.CancelMovementType.Dash |
-            CancelMovementEnums.CancelMovementType.Attack |
-            CancelMovementEnums.CancelMovementType.Stun |
-            CancelMovementEnums.CancelMovementType.Knockback |
             CancelMovementEnums.CancelMovementType.Blink |
             CancelMovementEnums.CancelMovementType.Cutscene;
 
@@ -25,11 +24,13 @@ namespace Player.Movement.Standard
         {
             base.Awake();
             moveAction = inputManager.PlayerInput.Player.Movement;
+            if (gravityComponent == null)
+                gravityComponent = GetComponent<GravityComponent>();
         }
 
         private void FixedUpdate()
         {
-            if(!CanMove())
+            if (!CanMove())
                 return;
             Move();
         }
@@ -43,27 +44,31 @@ namespace Player.Movement.Standard
         {
             float playerSpeed = playerData.movementData.TotalSpeed();
             Vector2 moveInput = moveAction.ReadValue<Vector2>();
-            float targetX = moveInput.x * playerSpeed;
+
+            Vector2 down = gravityComponent.GravityDirection;
+            Vector2 lateralA = new Vector2(-down.y, down.x);
+            Vector2 lateral = (Vector2.Dot(lateralA, Vector2.right) >= 0) ? lateralA : -lateralA;
+
+            Vector2 velocity = playerRb.linearVelocity;
+            float gravityAxisSpeed = Vector2.Dot(velocity, down);
+            float lateralSpeed = Vector2.Dot(velocity, lateral);
+
+            float targetLateral = moveInput.x * playerSpeed;
 
             if (moveInput.magnitude == 0)
             {
-                playerRb.linearVelocity = new Vector2(
-                Mathf.MoveTowards(playerRb.linearVelocity.x, 0, deceleration * Time.fixedDeltaTime),
-                    playerRb.linearVelocity.y);
-                return;
+                lateralSpeed = Mathf.MoveTowards(lateralSpeed, 0, deceleration * Time.fixedDeltaTime);
             }
-
-            if (Mathf.Abs(playerRb.linearVelocity.x) > playerSpeed)
+            else if (Mathf.Abs(lateralSpeed) > playerSpeed)
             {
-                playerRb.linearVelocity = new Vector2(
-                    Mathf.MoveTowards(playerRb.linearVelocity.x, targetX, deceleration * Time.fixedDeltaTime),
-                    playerRb.linearVelocity.y
-                );
+                lateralSpeed = Mathf.MoveTowards(lateralSpeed, targetLateral, deceleration * Time.fixedDeltaTime);
             }
             else
             {
-                playerRb.linearVelocity = new Vector2(targetX, playerRb.linearVelocity.y);
+                lateralSpeed = targetLateral;
             }
+
+            playerRb.linearVelocity = (down * gravityAxisSpeed) + (lateral * lateralSpeed) + windComponent.CalculatedWindSpeed;
         }
 
         public void ModifyMovementSpeed(float amount, MathEnums.MathOperation modifier) => playerData.movementData.ModifyMovementSpeed(amount, modifier);

@@ -1,3 +1,5 @@
+using Environment.GravityZone;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -92,6 +94,8 @@ namespace Systems.Gravity
         [SerializeField]
         private bool hasCheckedInvalidSettings = false;
         #endregion
+
+        private readonly List<GravityZones> activeZones = new();
 
         private void Awake()
         {
@@ -226,7 +230,12 @@ namespace Systems.Gravity
 
         public void SetGravityDirection(Vector2 newDown, bool instant = true)
         {
-            targetGravityDirection = newDown.normalized;
+            Vector2 normalized = newDown.normalized;
+            if (targetGravityDirection == normalized)
+                return;
+
+            objectRb.linearVelocity = Vector2.zero;
+            targetGravityDirection = normalized;
             if (instant || redirectTurnSpeed <= 0f)
                 gravityDirection = targetGravityDirection;
         }
@@ -235,6 +244,31 @@ namespace Systems.Gravity
         #endregion
 
         public void SetHovering(bool value) => isHovering = value;
+
+        public void PushGravityZone(GravityZones zone)
+        {
+            activeZones.Add(zone);
+            ApplyTopZone();
+        }
+
+        public void PopGravityZone(GravityZones zone)
+        {
+            activeZones.Remove(zone);
+            ApplyTopZone();
+        }
+
+        public void ApplyTopZone()
+        {
+            if (activeZones.Count > 0)
+                SetGravityDirection(activeZones[^1].VectorDirection, true);
+            else
+                ResetGravityDirection();
+        }
+
+
+        //IEnumerator RotateObject(float duration)
+        //{
+        //}
 
         #region Editor Only Validation
 #if UNITY_EDITOR

@@ -11,6 +11,9 @@ namespace RoomN.RoomInfo
         [SerializeField] private Transform cameraPosition;
         [SerializeField] private Vector2 spawnOffset;
 
+        [SerializeField]
+        [Tooltip("How close/far the camera is per room")] //We can now set the distance of the camera per room. useful so future rooms can be bigger/smaller/whatever is needed for this, although I'm not sure how good this idea is
+        private float size = 15f; //default size
 
         [SerializeField] private string roomName;
         [SerializeField] private AudioClip roomMusic;
@@ -19,6 +22,7 @@ namespace RoomN.RoomInfo
         public List<Transform> SpawnPoints => spawnPoints;
         public Transform CameraPosition => cameraPosition;
         public Vector2 SpawnOffset => spawnOffset;
+        public float Size => size;
         public string RoomName => roomName;
         public AudioClip RoomMusic => roomMusic;
 

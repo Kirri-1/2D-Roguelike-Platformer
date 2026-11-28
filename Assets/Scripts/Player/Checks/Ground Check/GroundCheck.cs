@@ -1,6 +1,7 @@
 using DebugN;
 using UnityEngine;
 using Environment.Data;
+using System.Collections.Generic;
 
 namespace Player.Checks
 {
@@ -27,6 +28,9 @@ namespace Player.Checks
         public EnvironmentData.EnvironmentCollisionType? CollisionType =>
             TryGetEnvironmentData(out var environmentdata) ? environmentdata.CollisionType : null;
 
+        Dictionary<GameObject, EnvironmentDataDictionary> environments = new(); //attempted to save performance by caching anything with EnvironmentData, using GameObject as the key, only because
+                                                                                        //no game object with this should ever be destroyed to begin with, maybe only disabled/enabled
+
         private void FixedUpdate()
         {
             var filter = new ContactFilter2D
@@ -45,10 +49,22 @@ namespace Player.Checks
             groundHit = null;
             for(int i = 0; i < count; i++)
             {
-                if (results[i].TryGetComponent(out EnvironmentData environmentdata))
+                var result = results[i];
+                if (result == null)
+                    continue;
+
+                if (!environments.ContainsKey(result.gameObject))
                 {
-                    groundHit = results[i];
+                    if (!result.TryGetComponent(out EnvironmentData environmentdata))
+                        continue;
+
+                    groundHit = result;
+                    environments.Add(result.gameObject, new EnvironmentDataDictionary(result.gameObject, environmentdata));
                     break;
+                }
+                else
+                {
+                    groundHit = result;
                 }
             }
         }
@@ -90,6 +106,18 @@ namespace Player.Checks
                 };
             }
             return Color.green;
+        }
+    }
+
+    public class EnvironmentDataDictionary
+    {
+        public GameObject gameObject;
+        public EnvironmentData environmentData;
+
+        public EnvironmentDataDictionary(GameObject gameObject, EnvironmentData environmentData)
+        {
+            this.gameObject = gameObject;
+            this.environmentData = environmentData;
         }
     }
 }

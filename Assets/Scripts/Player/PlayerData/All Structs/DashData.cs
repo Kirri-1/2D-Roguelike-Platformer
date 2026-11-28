@@ -36,18 +36,18 @@ namespace Player.Movement.Structs
 
         public void ModifySpeed(float amount, MathEnums.MathOperation modifier)
         {
-            MathEnums.ApplyMathOperation(ref dashSpeed, amount, modifier);
+            MathEnums.ApplyMathOperation(ref dashSpeed, amount, modifier, true, MaxDashSpeed);
             dashSpeed = Mathf.Clamp(dashSpeed, 0f, maxDashSpeed); // Ensure dashSpeed doesn't go below 0 or above maxDashSpeed
         }
 
-        public void IncreaseCharge(int amount)
+        public void IncreaseMaxDashCharge(int amount)
         {
-            dashStruct.IncreaseCharge(amount);
+            dashStruct.IncreaseMaxCharge(amount);
         }
 
         public void ModifyDuration(float amount, MathEnums.MathOperation modifier)
         {
-            MathEnums.ApplyMathOperation(ref dashDuration, amount, modifier);
+            MathEnums.ApplyMathOperation(ref dashDuration, amount, modifier, true, MaxDashDuration);
             dashDuration = Mathf.Clamp(dashDuration, 0f, maxDashDuration); // Ensure dashDuration doesn't go below 0 or above maxDashDuration
         }
 
@@ -108,6 +108,5 @@ namespace Player.Movement.Structs
 
         public int MaxCharges() => dashStruct.MaxCharges;
         public int CurrentCharge() => dashStruct.CurrentCharge;
-
     }
 }

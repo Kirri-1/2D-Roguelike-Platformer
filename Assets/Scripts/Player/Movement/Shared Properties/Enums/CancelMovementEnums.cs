@@ -12,9 +12,6 @@ namespace Player.Movement.SharedProperties
             Dash = 1 << 0,
             Jump = 1 << 1,
             Blink = 1 << 2,
-            Attack = 1 << 3,
-            Stun = 1 << 4,
-            Knockback = 1 << 5,
             Cutscene = 1 << 6,
         }
         public CancelMovementType cancelMovementType;

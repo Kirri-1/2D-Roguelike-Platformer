@@ -15,13 +15,22 @@ namespace ProjectSystems.SaveSystems
     {
         public static bool Save<T>(string fileName, T data)
         {
+            //Debug.Log("Validating file name in Save System");
             ValidateFileName(fileName);
+            //Debug.Log("File name validated");
 
             try
             {
+                //Debug.Log("Getting path name");
                 string path = GetFilePath(fileName);
+               // Debug.Log("Got path name");
+               // Debug.Log("Attempting Serializing Object");
                 string json = JsonConvert.SerializeObject(data, Formatting.Indented);
+                //Debug.Log("Serializing Object success");
+                //Debug.Log("Attempting to write to file");
                 File.WriteAllText(path, json);
+               // Debug.Log("File write success");
+                //Debug.Log("Save successful, returning true");
                 return true;
             }
             catch (Exception ex)

@@ -21,13 +21,8 @@ public struct BlinkData
     [JsonProperty("BlinkDuration")]
     [SerializeField]
     float blinkDuration;
-    [JsonProperty("MaxBlinkDuration")]
-    [SerializeField]
-    float maxBlinkDuration; // Maximum limit for blink duration
     [JsonIgnore]
     public float BlinkDuration => blinkDuration;
-    [JsonIgnore]
-    public float MaxBlinkDuration => maxBlinkDuration;
 
     [JsonProperty("BlinkDistanceCheck")]
     [SerializeField]
@@ -44,17 +39,17 @@ public struct BlinkData
 
     public void ModifyDistance(float amount, MathEnums.MathOperation modifier)
     {
-        MathEnums.ApplyMathOperation(ref blinkDistance, amount, modifier);
+        MathEnums.ApplyMathOperation(ref blinkDistance, amount, modifier, true, MaxBlinkDistanceCheck);
         blinkDistance = Mathf.Clamp(blinkDistance, 0f, maxBlinkDistance); // Ensure blinkDistance doesn't go below 0 or above maxBlinkDistance
     }
-    public void IncreaseCharge(int amount)
+    public void IncreaseMaxBlinkCharge(int amount)
     {
-        blinkStruct.IncreaseCharge(amount);
+        blinkStruct.IncreaseMaxCharge(amount);
     }
 
     public void ModifyDistanceCheck(float amount, MathEnums.MathOperation modifier)
     {
-        MathEnums.ApplyMathOperation(ref blinkDistanceCheck, amount, modifier);
+        MathEnums.ApplyMathOperation(ref blinkDistanceCheck, amount, modifier, true, MaxBlinkDistanceCheck);
         blinkDistanceCheck = Mathf.Clamp(blinkDistanceCheck, 0f, maxBlinkDistanceCheck); // Ensure blinkDistanceCheck doesn't go below 0 or above maxBlinkDistanceCheck
     }
 
@@ -65,7 +60,6 @@ public struct BlinkData
         blinkDistance = 10f;
         blinkDuration = 0.3f;
         blinkDistanceCheck = 5f;
-        maxBlinkDuration = 5f;
         maxBlinkDistance = 20f;
         maxBlinkDistanceCheck = 20f;
         blinkStruct.SetDefaults(1, 50);

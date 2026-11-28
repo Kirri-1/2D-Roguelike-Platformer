@@ -2,6 +2,7 @@ using UnityEngine;
 using Singleton.SingletonN;
 using RoomN.RoomInfo;
 using Player.Respawn.Owner;
+using DebugHelper.DebugListManagerN;
 
 namespace RoomN.Manager
 {
@@ -32,12 +33,19 @@ namespace RoomN.Manager
             CurrentActiveRoom = newRoom;
 
             mainCamera.transform.position = cameraTransform.position;
+            mainCamera.orthographicSize = newRoom.Size;
 
             respawnOwner.SetRespawnPoint(targetSpawnPoint);
             respawnOwner.PlayerTransition();
 
-
-            Debug.Log($"Entered room: {newRoom.name}");
+            DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+            {
+                message = $"Entered room: {newRoom.name}",
+                category = DebugListManager.DebugCategory.Info,
+                channelName = "RoomManager",
+                sourceComponent = this,
+                gameObject = null
+            });
         }
     }
 }

@@ -1,4 +1,5 @@
 {
+    "version": 1,
     "name": "InputSystem_Actions",
     "maps": [
         {
@@ -986,6 +987,34 @@
                     "processors": "",
                     "groups": "XR",
                     "action": "TrackedDeviceOrientation",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        },
+        {
+            "name": "DebugInput",
+            "id": "f7b83531-bbe2-448f-8cff-6cf921d33afb",
+            "actions": [
+                {
+                    "name": "GetFPS",
+                    "type": "Button",
+                    "id": "f50466bb-c6ce-4562-81b1-150f982b6de8",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "2e345302-4fbb-47db-9ffa-e0c187d35b44",
+                    "path": "<Keyboard>/v",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "GetFPS",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

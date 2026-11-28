@@ -4,6 +4,8 @@ using Player.InputManagerN;
 using Player.Movement.SharedProperties;
 using Player.Checks;
 using Systems.Gravity;
+using Achievement.PlayerAchievement;
+using Environment.WindN;
 
 namespace Player.Movement.Core
 {
@@ -12,6 +14,9 @@ namespace Player.Movement.Core
     [RequireComponent(typeof(CancelMovementEnums))]
     [RequireComponent(typeof(GroundCheck))]
     [RequireComponent(typeof(GravityComponent))]
+    [RequireComponent(typeof(Achievements))]
+    [RequireComponent(typeof(PlayerCurrency))]
+    [RequireComponent(typeof(WindComponent))]
     public abstract class AbstractPlayerAbilities : MonoBehaviour
     {
         protected PlayerData playerData;
@@ -20,6 +25,8 @@ namespace Player.Movement.Core
         protected CancelMovementEnums cancelMovementEnums;
         protected GroundCheck groundCheck;
         protected GravityComponent gravity;
+        protected Achievements achievements;
+        protected WindComponent windComponent;
 
         protected virtual void Awake()
         {
@@ -29,6 +36,8 @@ namespace Player.Movement.Core
             cancelMovementEnums = GetComponent<CancelMovementEnums>();
             groundCheck = GetComponent<GroundCheck>();
             gravity = GetComponent<GravityComponent>();
+            achievements = GetComponent<Achievements>();
+            windComponent = GetComponent<WindComponent>();
         }
     }
 }

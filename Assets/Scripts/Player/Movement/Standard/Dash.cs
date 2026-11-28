@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using Player.Movement.Core;
 using Systems.Gravity;
 using ProjectSystems.MathEnums;
+using DebugHelper.DebugListManagerN;
 
 namespace Player.Movement.DashN
 {
@@ -21,9 +22,6 @@ namespace Player.Movement.DashN
         CancelMovementEnums.CancelMovementType dashDisabler =
             CancelMovementEnums.CancelMovementType.Jump |
             CancelMovementEnums.CancelMovementType.Blink |
-            CancelMovementEnums.CancelMovementType.Attack |
-            CancelMovementEnums.CancelMovementType.Stun |
-            CancelMovementEnums.CancelMovementType.Knockback |
             CancelMovementEnums.CancelMovementType.Dash |
             CancelMovementEnums.CancelMovementType.Cutscene;
 
@@ -86,7 +84,9 @@ namespace Player.Movement.DashN
         {
             gravity.AddGravityDisabler(this);
             Vector2 dashDirection = moveAction.ReadValue<Vector2>();
-            if (dashDirection == Vector2.zero) dashDirection = Vector2.right;
+            if (dashDirection == Vector2.zero)
+                dashDirection = Vector2.right;
+
             dashDirection = dashDirection.normalized;
 
             float elapsed = 0f;
@@ -94,11 +94,19 @@ namespace Player.Movement.DashN
             {
                 if ((cancelMovementEnums.cancelMovementType & CancelMovementEnums.CancelMovementType.Dash) == 0)
                 {
+                    DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                    {
+                        message = "Dash Cancelled",
+                        category = DebugListManager.DebugCategory.Info,
+                        sourceComponent = this,
+                        channelName = "Dash",
+                        gameObject = null
+                    });
                     Debug.Log("Dash cancelled");
                     gravity.RemoveGravityDisabler(this);
                     yield break;
                 }
-                playerRb.linearVelocity = dashDirection * dashSpeed;
+                playerRb.linearVelocity = (dashDirection * dashSpeed);
                 elapsed += Time.fixedDeltaTime;
                 yield return new WaitForFixedUpdate();
             }
@@ -111,7 +119,7 @@ namespace Player.Movement.DashN
             gravity.RemoveGravityDisabler(this);
         }
 
-        public void IncreaseDashCharge(int amount = 1) => playerData.dashData.dashStruct.IncreaseCharge(amount);
+        public void IncreaseMaxDashCharge(int amount = 1) => playerData.dashData.dashStruct.IncreaseMaxCharge(amount);
         public void IncreaseDashDuration(float amount = 0.5f) => playerData.dashData.ModifyDuration(amount, MathEnums.MathOperation.Add);
         public void IncreaseDashSpeed(float amount = 1f) => playerData.dashData.ModifySpeed(amount, MathEnums.MathOperation.Add);
     }

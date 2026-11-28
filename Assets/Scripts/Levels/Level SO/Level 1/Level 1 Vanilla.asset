@@ -17,42 +17,63 @@ MonoBehaviour:
       blinkData:
         blinkStruct:
           maxCharges: 9999
+          trueMaxCharges: 0
           currentCharge: 0
+          tempCharge: 0
           isUnlocked: 0
-        blinkDistance: 9999
+        blinkDistance: 5
+        maxBlinkDistance: 0
         blinkDuration: 9999
         blinkDistanceCheck: 9999
+        maxBlinkDistanceCheck: 0
         blinkDistanceBuff:
-          tempBuffs: 0
-          permBuffs: 0
+          tempFlat: 0
+          tempPercent: 0
+          permFlat: 0
+          permPercent: 0
       dashData:
         dashStruct:
-          maxCharges: 9999
+          maxCharges: 5
+          trueMaxCharges: 0
           currentCharge: 0
+          tempCharge: 0
           isUnlocked: 0
-        dashSpeed: 9999
-        dashDuration: 9999
+        dashSpeed: 999.1
+        maxDashSpeed: 0
+        dashDuration: 5
+        maxDashDuration: 0
         dashSpeedBuff:
-          tempBuffs: 0
-          permBuffs: 0
+          tempFlat: 0
+          tempPercent: 0
+          permFlat: 0
+          permPercent: 0
         dashDurationBuff:
-          tempBuffs: 0
-          permBuffs: 0
+          tempFlat: 0
+          tempPercent: 0
+          permFlat: 0
+          permPercent: 0
       jumpData:
         jumpStruct:
-          maxCharges: 9999999
+          maxCharges: 3
+          trueMaxCharges: 0
           currentCharge: 0
+          tempCharge: 0
           isUnlocked: 0
         jumpForce: 9999999
+        maxJumpForce: 0
         jumpForceBuff:
-          tempBuffs: 0
-          permBuffs: 0
+          tempFlat: 0
+          tempPercent: 0
+          permFlat: 0
+          permPercent: 0
       movementData:
         movementSpeed: 9999999
         isUnlocked: 0
         movementSpeedBuff:
-          tempBuffs: 9999999
-          permBuffs: 9999999
+          tempFlat: 0
+          tempPercent: 0
+          permFlat: 0
+          permPercent: 0
     levelMode: 0
     allowedFeatures: -1
     checkPointCurrencyAmount: 5

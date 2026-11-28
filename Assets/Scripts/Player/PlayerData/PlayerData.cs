@@ -16,6 +16,16 @@ namespace Player.Data
         public int saveVersion = CurrentSaveVersion;
         public int SaveVersion { get => saveVersion; set => saveVersion = value; }
 
+        [System.Flags]
+        public enum PlayerAbilities
+        {
+            None = 0,
+            Blink = 1<< 0,
+            Dash = 1 << 1,
+            Jump = 1 << 2,
+            Stamina = 1 << 3,
+        }
+
         [Header("Movement Structs")]
         public BlinkData blinkData;
         public DashData dashData;
@@ -23,8 +33,8 @@ namespace Player.Data
         public JumpData jumpData;
         public MovementData movementData;
         public StaminaData staminaData;
-        [Header("Currency Struct")]
-        public CurrencyData currencyData;
+        //[Header("Currency Struct")]
+        //public CurrencyData currencyData;
         [SerializeField]
         bool doSaveBool = true;
 #if UNITY_EDITOR
@@ -33,6 +43,11 @@ namespace Player.Data
 #endif
 
         #region Reset Charges
+        bool HasChargesAndIsntZero(MovementStruct abilityStruct)
+        {
+            return abilityStruct.HasCharges && abilityStruct.CurrentCharge != 0;
+        }
+
         public void ResetAllCharges(EnvironmentData environmentdata = null, EnvironmentData.RechargeableAbilitiesEnum? rechargeableAbilities = EnvironmentData.RechargeableAbilitiesEnum.All)
         {
             if (environmentdata == null)
@@ -46,7 +61,7 @@ namespace Player.Data
                 {
                     message = "Environment Object was null during charge reset.",
                     category = DebugListManager.DebugCategory.Error,
-                    channelName = "Default",
+                    channelName = "PlayerData",
                     sourceComponent = this
                 });
                 return;
@@ -63,7 +78,7 @@ namespace Player.Data
                 {
                     message = "Allowed abilities = EnviromentData.RechargeableAbilitiesEnum.All",
                     category = DebugListManager.DebugCategory.Info,
-                    channelName = "Default",
+                    channelName = "PlayerData",
                     sourceComponent = this
                 });
                 return;
@@ -73,23 +88,23 @@ namespace Player.Data
             {
                 message = "Allowed abilities != EnvironmentData.RechargeableAbilitiesEnum.All, but was mixed through the other available enums",
                 category = DebugListManager.DebugCategory.Info,
-                channelName = "Default",
+                channelName = "PlayerData",
                 sourceComponent = this
             });
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Jump))
+            if (HasChargesAndIsntZero(jumpData.jumpStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Jump))
                 jumpData.jumpStruct.ResetCharges();
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Dash))
+            if (HasChargesAndIsntZero(jumpData.jumpStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Dash))
                 dashData.dashStruct.ResetCharges();
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Blink))
+            if (HasChargesAndIsntZero(jumpData.jumpStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Blink))
                 blinkData.blinkStruct.ResetCharges();
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Stamina))
+            if (HasChargesAndIsntZero(jumpData.jumpStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Stamina))
                 staminaData.staminaStruct.ResetCharges();
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Gravity))
+            if (HasChargesAndIsntZero(jumpData.jumpStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Gravity))
                 gravityData.gravityStruct.ResetCharges();
         }
         #endregion
@@ -107,19 +122,19 @@ namespace Player.Data
                 return;
             }
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Jump))
+            if (HasChargesAndIsntZero(jumpData.jumpStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Jump))
                 jumpData.jumpStruct.RecoverCharge(amount);
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Dash))
+            if (HasChargesAndIsntZero(dashData.dashStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Dash))
                 dashData.dashStruct.RecoverCharge(amount);
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Blink))
+            if (HasChargesAndIsntZero(blinkData.blinkStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Blink))
                 blinkData.blinkStruct.RecoverCharge(amount);
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Stamina))
+            if (HasChargesAndIsntZero(staminaData.staminaStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Stamina))
                 staminaData.staminaStruct.RecoverCharge(amount);
 
-            if (environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Gravity))
+            if (HasChargesAndIsntZero(gravityData.gravityStruct) && environmentdata.HasFlags(EnvironmentData.RechargeableAbilitiesEnum.Gravity))
                 gravityData.gravityStruct.RecoverCharge(amount);
         }
         #endregion
@@ -154,6 +169,30 @@ namespace Player.Data
         }
         #endregion
 
+
+        #region Temp Ability Upgrades
+        public void AddTempUpgrades(PlayerAbilities playerAbilities, int amount)
+        {
+            if(playerAbilities.HasFlag(PlayerAbilities.Jump))
+            {
+                jumpData.jumpStruct.IncreaseTempCharge(amount);
+            }
+            if(playerAbilities.HasFlag(PlayerAbilities.Dash))
+            {
+                dashData.dashStruct.IncreaseTempCharge(amount);
+            }
+            if(playerAbilities.HasFlag(PlayerAbilities.Blink))
+            {
+                blinkData.blinkStruct.IncreaseTempCharge(amount);
+            }
+            if(playerAbilities.HasFlag(PlayerAbilities.Stamina))
+            {
+                staminaData.staminaStruct.IncreaseTempCharge(amount);
+            }
+        }
+
+        #endregion
+
         private void Awake()
         {
             bool resetToDefault = false;
@@ -172,14 +211,20 @@ namespace Player.Data
                 gravityData.SetDefaults();
                 jumpData.SetDefaults();
                 movementData.SetDefaults();
-                currencyData.SetDefaults();
+                //currencyData.SetDefaults();
                 staminaData.SetDefaults();
                 saveVersion = CurrentSaveVersion;
-                bool saveSuccess = SaveSystem.Save(SaveFileName, this);
-                if (saveSuccess)
-                {
-                    Debug.Log("Player data initialized and saved successfully.");
-                }
+                bool saveSuccess = SaveSystem.Save(SaveFileName, this); //"this" is failing. however, after testing, "jumpData", "blinkData", and "dashData" do properly save on their own. "movementData" and "staminaData" don't, however
+                //if (saveSuccess)
+                //{
+                //    DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+                //    {
+                //        message = "Player data initialized and saved succesfully",
+                //        category = DebugListManager.DebugCategory.Info,
+                //        channelName = "PlayerData",
+                //        sourceComponent = this
+                //    });
+                //}
             }
             else if (saveVersion < CurrentSaveVersion)
             {
@@ -187,18 +232,21 @@ namespace Player.Data
             }
 
             if (doSaveBool)
-                SaveSystem.Save(SaveFileName, this);
+                SaveSystem.Save(SaveFileName, this); //"this" is failing. however, after testing, "jumpData", "blinkData", and "dashData" do properly save on their own. "movementData" and "staminaData" don't, however
         }
 
         private void MigrateSave()
         {
             saveVersion = CurrentSaveVersion;
             SaveSystem.Save(SaveFileName, this);
-            Debug.Log($"Player data migrated to save version {CurrentSaveVersion}.");
+            //DebugListManager.Instance.SendDebugMessage(new DebugMessageStruct
+            //{
+            //     message = $"Player data migrated to save version {CurrentSaveVersion}",
+            //     category = DebugListManager.DebugCategory.Info,
+            //     channelName = "PlayerData",
+            //     sourceComponent = this
+            //});
         }
-
-        public void SetPlayerData()
-        { }
 
 #if UNITY_EDITOR
         public bool doSave = false;
@@ -207,10 +255,10 @@ namespace Player.Data
             if (doSave)
             {
                 bool saveSuccess = SaveSystem.Save(SaveFileName, this);
-                if (saveSuccess)
-                {
-                    Debug.Log("Player data saved successfully.");
-                }
+                //if (saveSuccess)
+                //{
+                //    Debug.Log("Player data saved successfully.");
+                //}
                 doSave = false;
             }
         }

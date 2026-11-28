@@ -1,5 +1,19 @@
 {
   "dependencies": {
+    "com.annulusgames.alchemy": {
+      "version": "https://github.com/annulusgames/Alchemy.git?path=/Alchemy/Assets/Alchemy",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "03caefed20b51ccab32f1751e6e26005f955eaf4"
+    },
+    "com.leoecscommunity.ecslite": {
+      "version": "https://github.com/LeoECSCommunity/ecslite.git#1.0.0",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "50426caebffc4aec7a6a9c71b9c9bdd579aa45a1"
+    },
     "com.unity.2d.animation": {
       "version": "13.0.4",
       "depth": 0,
@@ -117,7 +131,7 @@
     },
     "com.unity.burst": {
       "version": "1.8.29",
-      "depth": 2,
+      "depth": 1,
       "source": "registry",
       "dependencies": {
         "com.unity.mathematics": "1.2.1",
@@ -273,6 +287,16 @@
       "dependencies": {},
       "url": "https://packages.unity.com"
     },
+    "com.unity.serialization": {
+      "version": "3.1.5",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.burst": "1.8.13",
+        "com.unity.collections": "2.4.2"
+      },
+      "url": "https://packages.unity.com"
+    },
     "com.unity.settings-manager": {
       "version": "2.1.1",
       "depth": 2,
@@ -350,6 +374,15 @@
         "com.unity.modules.jsonserialize": "1.0.0"
       },
       "url": "https://packages.unity.com"
+    },
+    "computer.rhys.peachy-tween": {
+      "version": "https://github.com/rhys-vdw/peachy-tween.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.leoecscommunity.ecslite": "1.0.0"
+      },
+      "hash": "4dae0935de873687357b137afac0dfc1c27851b6"
     },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",
